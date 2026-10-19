@@ -14,6 +14,9 @@ const START_TIME = 45; // seconds on the clock at the start
 const TIME_GATE = 1.5;
 const TIME_TOKEN = 3;
 const TIME_CRASH = -4;
+const SALTO_POINTS = 400;
+const SALTO_SPEED = (Math.PI * 2) / 0.55; // one salto takes 0.55 s; a big jump gives ~0.9 s of air
+const BANNER_Y = 380; // the start arch, just below where every run begins
 const YETI_AFTER = 11000; // distance after which the yeti comes
 const STEEPNESS = 330; // lower = slower game
 const STEEPNESS_EXTRA = 180; // how much steeper it gets further down
@@ -55,6 +58,149 @@ const C = {
     treeLight: '#3D7D54',
     treeDim: '#466F58',
 };
+
+// The bobblehead skiers a client picks on the claim form; the keys match Client::BOBBLEHEADS
+const LOOKS = {
+    muts: { skin: '#F6D2B8', hair: '#E9C46A', jacket: '#4A7BD0', quote: 'Hé, voorrang!' },
+    baard: { skin: '#E9B48F', hair: '#6B4226', jacket: '#2F6444', quote: 'Mijn baard zit vol sneeuw!' },
+    krullen: { skin: '#8D5A3B', hair: '#1E1A17', jacket: '#E07A2E', quote: 'Oei, sorry!' },
+    bril: { skin: '#F2C9A8', hair: '#3B3B3B', jacket: '#7A4FB5', quote: 'Zonder bril zag ik je niet!' },
+    staart: { skin: '#F6D2B8', hair: '#C8552B', jacket: '#1D9A8A', quote: 'Rij eens wat voorzichtiger!' },
+    helm: { skin: '#D9A07A', hair: '#2B2B2B', jacket: '#C8202F', quote: 'Safety first, hé!' },
+};
+
+/**
+ * One bobblehead skier, feet at (X, Y), k pixels per unit, t in ms for the wobble.
+ * Exported so the claim form shows exactly what skis on the piste.
+ */
+export function drawBobblehead(ctx, key, X, Y, k, t) {
+    const look = LOOKS[key];
+    if (!look) return;
+    const oval = (x, y, rx, ry, color) => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, 0, 0, 7);
+        ctx.fill();
+    };
+    const cap = (y, r, color) => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(0, y, r, Math.PI, 0);
+        ctx.fill();
+    };
+
+    ctx.save();
+    ctx.translate(X, Y);
+    ctx.scale(k, k);
+    ctx.lineCap = 'round';
+    // skis, poles, legs, jacket, arms
+    ctx.fillStyle = '#232323';
+    ctx.fillRect(-14, -2, 28, 3);
+    ctx.strokeStyle = '#4A4A4A';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-9, -15);
+    ctx.lineTo(-14, 1);
+    ctx.moveTo(9, -15);
+    ctx.lineTo(14, 1);
+    ctx.stroke();
+    ctx.fillStyle = '#2B2B2B';
+    ctx.fillRect(-5, -9, 4, 8);
+    ctx.fillRect(1, -9, 4, 8);
+    ctx.fillStyle = look.jacket;
+    ctx.beginPath();
+    ctx.roundRect(-8, -22, 16, 14, 5);
+    ctx.fill();
+    ctx.strokeStyle = look.jacket;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(-7, -19);
+    ctx.lineTo(-10, -14);
+    ctx.moveTo(7, -19);
+    ctx.lineTo(10, -14);
+    ctx.stroke();
+
+    // the bobble: a big head swaying on its spring
+    ctx.translate(0, -22);
+    ctx.rotate(Math.sin(t / 220) * 0.18);
+    ctx.fillStyle = '#9AA0A0';
+    ctx.fillRect(-1, -3, 2, 3);
+    if (key === 'muts') oval(0, -6, 14, 12.5, look.hair); // long hair behind the head
+    if (key === 'staart') {
+        ctx.save();
+        ctx.translate(11, -14);
+        ctx.rotate(0.6 + Math.sin(t / 160) * 0.35);
+        oval(0, 6, 4.4, 8.5, look.hair);
+        ctx.restore();
+    }
+    oval(0, -12, 11, 11.5, look.skin);
+    oval(-4, -12, 1.3, 1.6, '#111111');
+    oval(4, -12, 1.3, 1.6, '#111111');
+    oval(-6.5, -8.5, 2, 1.3, 'rgba(232,120,120,.45)');
+    oval(6.5, -8.5, 2, 1.3, 'rgba(232,120,120,.45)');
+    if (key === 'baard') oval(0, -5, 9.5, 6.5, look.hair);
+    ctx.strokeStyle = key === 'baard' ? '#F2E3D5' : '#111111';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(0, -8.5, 3, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+
+    switch (key) {
+        case 'muts':
+            cap(-16, 11.4, '#F4A6C0');
+            ctx.fillStyle = '#E28AA8';
+            ctx.fillRect(-11.6, -17, 23.2, 3.5);
+            oval(0, -28, 3.5, 3.5, '#E28AA8');
+            break;
+        case 'baard':
+            cap(-16, 11.4, '#2E8B57');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(-11.6, -17, 23.2, 3.5);
+            oval(0, -28, 3.5, 3.5, '#E8B931');
+            break;
+        case 'krullen':
+            for (let i = 0; i <= 8; i++) {
+                const a = Math.PI + (i / 8) * Math.PI;
+                oval(Math.cos(a) * 10.5, -13 + Math.sin(a) * 10.5, 4.2, 4.2, look.hair);
+            }
+            ctx.strokeStyle = '#C8202F';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(0, -13, 12, Math.PI, 0);
+            ctx.stroke();
+            oval(-11.5, -11, 3.6, 3.6, '#C8202F');
+            oval(11.5, -11, 3.6, 3.6, '#C8202F');
+            break;
+        case 'bril':
+            cap(-15, 11.4, '#C8202F');
+            oval(0, -14.5, 9, 2.6, '#9E1823'); // visor
+            ctx.strokeStyle = '#111111';
+            ctx.lineWidth = 1.1;
+            for (const x of [-4, 4]) {
+                ctx.beginPath();
+                ctx.arc(x, -12, 3, 0, 7);
+                ctx.stroke();
+            }
+            ctx.beginPath();
+            ctx.moveTo(-1, -12);
+            ctx.lineTo(1, -12);
+            ctx.stroke();
+            break;
+        case 'staart':
+            cap(-14, 11.2, look.hair);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(-11.2, -17.5, 22.4, 3);
+            break;
+        case 'helm':
+            cap(-12, 12, '#2B2B2B');
+            ctx.fillStyle = '#2B2B2B';
+            ctx.fillRect(-12, -15.5, 24, 6.5);
+            oval(0, -12.3, 8, 3.2, '#E8B931'); // goggles
+            oval(-2.5, -13, 2.2, 1, 'rgba(255,255,255,.7)');
+            break;
+    }
+    ctx.restore();
+}
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -98,9 +244,10 @@ function beep(freq, dur = 0.1, type = 'triangle', vol = 0.05) {
 }
 
 /**
- * @param {{colors: {primary: string, secondary: string, accent: string}, font: string}} options
+ * @param {{colors: {primary: string, secondary: string, accent: string}, font: string, bobbleheads?: string[]}} options
  */
-export function createSlope({ colors, font }) {
+export function createSlope({ colors, font, bobbleheads = [] }) {
+    const skiers = bobbleheads.filter((key) => LOOKS[key]);
     let ctx = null;
     let W = 0;
     let H = 0;
@@ -129,7 +276,8 @@ export function createSlope({ colors, font }) {
         objs = [];
         pops = [];
         parts = [];
-        next = { gate: 760, jump: 1500, token: 1200, obstacle: 620, mogul: 2200 };
+        next = { gate: 760, jump: 1500, token: 1200, obstacle: 620, mogul: 2200, hut: 2600 };
+        objs.push({ t: 'banner', x: 0, y: BANNER_Y });
         gateX = 0;
         gateSide = 1;
     }
@@ -185,13 +333,22 @@ export function createSlope({ colors, font }) {
                 else if (r < 0.56) objs.push({ t: 'snowman', x, y, r: 22, s: rnd(0.9, 1.15) });
                 else if (r < 0.62) objs.push({ t: 'cow', x, y, r: 25, vx: rnd(-24, 24), vy: rnd(-10, 10), ph: rnd(0, 6) });
                 else if (r < 0.68) objs.push({ t: 'reindeer', x, y, r: 22, vx: rnd(-40, 40), vy: rnd(-10, 20), ph: rnd(0, 6) });
-                else if (r < 0.8) objs.push({ t: 'sled', x, y, r: 17, vx: rnd(-45, 45), vy: rnd(110, 190), ph: rnd(0, 6) });
-                else {
+                else if (r < 0.74) objs.push({ t: 'sled', x, y, r: 17, vx: rnd(-45, 45), vy: rnd(110, 190), ph: rnd(0, 6) });
+                else if (r < 0.88 && skiers.length) {
+                    const key = pick(skiers);
+                    objs.push({ t: 'skier', x, y, r: 16, key, quote: LOOKS[key].quote, vx: pick([-1, 1]) * rnd(50, 110), vy: rnd(60, 140), ph: rnd(0, 6000) });
+                } else {
                     const b = pick(BYSTANDER_POT);
                     objs.push({ t: 'bystander', x, y, r: 17, ...b, talking: !!b.talking, vx: b.tipsy ? rnd(-60, 60) : rnd(-16, 16), ph: rnd(0, 6) });
                 }
             }
             next.obstacle += speedAt(next.obstacle) * (0.9 - 0.3 * d) + rnd(-40, 70);
+        }
+        // the Yaprès-ski hut, at the edge of the piste
+        while (next.hut < upto) {
+            const side = pick([-1, 1]);
+            objs.push({ t: 'hut', x: side * (PISTE_HALF + 70), y: next.hut, r: 48, side, name: 'De Yaprès-ski', quote: 'Proost! Nog één glühwein?' });
+            next.hut += rnd(5500, 7500);
         }
         while (next.mogul < upto) {
             const d = difficulty(next.mogul);
@@ -217,7 +374,7 @@ export function createSlope({ colors, font }) {
     }
 
     function start() {
-        Object.assign(P, { x: 0, y: 0, dir: 0, v: 120, vy: 120, z: 0, vz: 0, rot: 0, lean: 0, crash: 0, air: 0, spin: 0, inv: 0 });
+        Object.assign(P, { x: 0, y: 0, dir: 0, v: 120, vy: 120, z: 0, vz: 0, rot: 0, lean: 0, crash: 0, air: 0, spin: 0, inv: 0, jumped: false, flip: 0, flipTarget: 0 });
         yeti = null;
         time = START_TIME;
         score = 0;
@@ -238,6 +395,7 @@ export function createSlope({ colors, font }) {
         const airborne = P.z > 0;
         const d = difficulty(P.y);
         let steer = input.steer;
+        const tapped = input.tuck && !tucking;
         tucking = input.tuck;
 
         // heading: you turn your skis (SkiFree style). Across = slow, fall line = fast.
@@ -275,6 +433,9 @@ export function createSlope({ colors, font }) {
             P.vz -= 1150 * dt;
             P.rot += steer * 5.2 * dt;
             P.spin += Math.abs(steer * 5.2 * dt);
+            // off a jump, every tap of tuck is one more salto; holding it does nothing
+            if (P.jumped && tapped) P.flipTarget += Math.PI * 2;
+            P.flip = Math.min(P.flipTarget, P.flip + SALTO_SPEED * dt);
             if (P.z <= 0) land();
         } else {
             P.rot -= P.rot * Math.min(1, dt * 10);
@@ -333,11 +494,25 @@ export function createSlope({ colors, font }) {
     function land() {
         P.z = 0;
         P.vz = 0;
+        const saltos = Math.round(P.flip / (Math.PI * 2));
+        const unfinished = P.flipTarget - P.flip > Math.PI * 0.3;
+        P.flip = 0;
+        P.flipTarget = 0;
+        P.jumped = false;
+        if (unfinished) {
+            P.air = 0;
+            P.spin = 0;
+            P.rot = 0;
+            pop(P.x, P.y - 40, 'Op je kop!', C.red, true);
+            crash({});
+            return;
+        }
         const halves = Math.floor(P.spin / Math.PI);
-        const pts = Math.round(P.air * 300 + halves * 280);
+        const pts = Math.round(P.air * 300 + halves * 280 + saltos * SALTO_POINTS);
         score += pts;
         let label = Math.round(P.air * 10) / 10 + 's lucht';
         if (halves > 0) label += ' · ' + halves * 180 + '°';
+        if (saltos > 0) label += ' · ' + (saltos > 1 ? saltos + '× ' : '') + 'salto';
         pop(P.x, P.y, '+' + formatPoints(pts) + '  ' + label, C.blue, true);
         spray(P.x, P.y, 14, C.spray, 130);
         shake = Math.min(9, 3 + P.air * 4);
@@ -376,6 +551,7 @@ export function createSlope({ colors, font }) {
         if (o.t === 'jump' && !o.done && P.z <= 0 && prevY < o.y + 55 && P.y >= o.y + 55 && Math.abs(P.x - o.x) < o.w / 2) {
             o.done = true;
             P.vz = 300 + P.vy * 0.58;
+            P.jumped = true;
             P.z = 1;
             P.air = 0;
             P.spin = 0;
@@ -417,8 +593,8 @@ export function createSlope({ colors, font }) {
         time += TIME_CRASH;
         P.dir *= -0.3;
         P.v *= 0.25;
-        if (o.t === 'bystander' && !o.talking) {
-            pop(P.x, P.y - 30, o.name + ': “' + o.quote + '”', C.red, true);
+        if (o.quote && !o.talking) {
+            pop(P.x, P.y - 30, (o.name ? o.name + ': ' : '') + '“' + o.quote + '”', C.red, true);
             pop(P.x, P.y - 6, TIME_CRASH + 's', C.red);
         } else {
             pop(P.x, P.y - 16, TIME_CRASH + 's', C.red, true);
@@ -457,6 +633,8 @@ export function createSlope({ colors, font }) {
         P.x = Math.sin(P.y / 900) * 180;
         P.dir = Math.cos(P.y / 900) * 0.5;
         P.lean = P.dir;
+        P.flip = 0;
+        P.flipTarget = 0;
         P.z = 0;
         P.crash = 0;
         tucking = false;
@@ -807,6 +985,83 @@ export function createSlope({ colors, font }) {
                     blob(X + sw, Y + w * 1.08, w * 0.17, w * 0.15, C.santa);
                     break;
                 }
+                case 'banner': {
+                    // Welcome to Mount Yapland: an arch over the start of the piste
+                    const half = 250 * S;
+                    for (const side of [-1, 1]) {
+                        blob(X + side * half + 3 * S, Y + 3 * S, 8 * S, 4 * S, C.shadow);
+                        ctx.fillStyle = '#5C5F62';
+                        ctx.fillRect(X + side * half - 3 * S, Y - 70 * S, 6 * S, 72 * S);
+                    }
+                    ctx.fillStyle = C.red;
+                    ctx.fillRect(X - half, Y - 74 * S, half * 2, 30 * S);
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(X - half, Y - 74 * S, half * 2, 3 * S);
+                    setFont(15 * S);
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('WELCOME TO MOUNT YAPLAND', X, Y - 58 * S);
+                    // a garland under the banner
+                    for (let i = -6; i <= 6; i++) {
+                        blob(X + (i * half) / 6.5, Y - 40 * S + Math.cos(i / 1.6) * 3 * S, 3 * S, 3 * S, i % 2 ? C.gold : C.tree);
+                    }
+                    break;
+                }
+                case 'hut': {
+                    // the Yaprès-ski hut: wooden cabin, snowy roof, lights and a sign towards the piste
+                    const w = 120 * S;
+                    const h = 70 * S;
+                    shadow(X, Y + 4 * S, w * 0.62, 14 * S);
+                    ctx.fillStyle = '#8A5A33';
+                    ctx.fillRect(X - w / 2, Y - h, w, h);
+                    ctx.strokeStyle = 'rgba(0,0,0,.18)';
+                    ctx.lineWidth = Math.max(1, 1.2 * S);
+                    for (let k = 1; k < 5; k++) {
+                        ctx.beginPath();
+                        ctx.moveTo(X - w / 2, Y - (h * k) / 5);
+                        ctx.lineTo(X + w / 2, Y - (h * k) / 5);
+                        ctx.stroke();
+                    }
+                    ctx.fillStyle = '#5E3B20';
+                    ctx.fillRect(X - 12 * S, Y - 36 * S, 24 * S, 36 * S); // door
+                    ctx.fillStyle = '#F7D774';
+                    ctx.fillRect(X - w / 2 + 12 * S, Y - 46 * S, 22 * S, 18 * S); // warm windows
+                    ctx.fillRect(X + w / 2 - 34 * S, Y - 46 * S, 22 * S, 18 * S);
+                    ctx.fillStyle = '#FFFFFF'; // snow on the roof
+                    ctx.beginPath();
+                    ctx.moveTo(X - w / 2 - 12 * S, Y - h + 4 * S);
+                    ctx.lineTo(X, Y - h - 34 * S);
+                    ctx.lineTo(X + w / 2 + 12 * S, Y - h + 4 * S);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.strokeStyle = C.spray;
+                    ctx.stroke();
+                    for (let i = 0; i < 9; i++) {
+                        const lx = X - w / 2 + (i + 0.5) * (w / 9);
+                        const on = Math.sin(now / 300 + i) > -0.3;
+                        blob(lx, Y - h + 6 * S, 2.4 * S, 2.4 * S, on ? [C.santa, C.gold, C.elf][i % 3] : '#9AA0A0');
+                    }
+                    // the sign hangs on the piste side of the hut
+                    const signX = X - o.side * (w / 2 + 4 * S);
+                    setFont(9 * S);
+                    ctx.textBaseline = 'middle';
+                    ctx.textAlign = 'center';
+                    const tw = ctx.measureText('Yaprès-ski').width + 12 * S;
+                    ctx.fillStyle = C.ink;
+                    ctx.fillRect(signX - tw / 2, Y - h - 4 * S, tw, 16 * S);
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillText('Yaprès-ski', signX, Y - h + 4 * S);
+                    // chimney smoke
+                    for (let i = 0; i < 3; i++) {
+                        const t = (now / 1400 + i / 3) % 1;
+                        blob(X + w * 0.25 + Math.sin(t * 6) * 4 * S, Y - h - 30 * S - t * 40 * S, (5 + t * 7) * S, (5 + t * 7) * S, 'rgba(180,195,205,1)', 0.5 * (1 - t));
+                    }
+                    break;
+                }
+                case 'skier':
+                    shadow(X, Y + 2 * S, 15 * S, 5 * S);
+                    drawBobblehead(ctx, o.key, X, Y, S * 1.15, now + o.ph);
+                    break;
                 case 'sled': {
                     const w = o.r * S;
                     const wob = Math.sin(now / 160 + o.ph) * 2.5 * S;
@@ -895,6 +1150,7 @@ export function createSlope({ colors, font }) {
         ctx.save();
         ctx.translate(X, Y - P.z * 0.34 * S);
         ctx.rotate(P.dir * 0.92 + P.rot);
+        if (P.flip) ctx.scale(1, Math.cos(P.flip)); // a salto seen from above: the skier folds over and back
         if (P.crash > 0) ctx.rotate(Math.sin(performance.now() / 40) * 0.5);
         const k = S * (1 + lift * 0.55) * 1.35;
         const tk = tucking && P.z <= 0;

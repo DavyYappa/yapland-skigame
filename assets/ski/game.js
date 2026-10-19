@@ -28,6 +28,7 @@ const board = root.querySelector('.board');
 
 const slope = createSlope({
     colors: config.colors,
+    bobbleheads: config.bobbleheads,
     font: getComputedStyle(document.documentElement).getPropertyValue('--f-display'),
 });
 

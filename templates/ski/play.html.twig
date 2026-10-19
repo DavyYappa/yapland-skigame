@@ -19,6 +19,7 @@
         logo: client.logoFilename ? asset('uploads/logos/' ~ client.logoFilename) : null,
         colors: {primary: client.primaryColor, secondary: client.secondaryColor, accent: client.accentColor},
         message: client.message,
+        bobbleheads: client.bobbleheads,
         playerName: player_name,
         scoreUrl: score_url,
         top: top|map(s => {name: s.playerName, points: s.points, me: s.playerName == player_name}),
@@ -48,8 +49,8 @@
             <p class="message">{{ client.message }}</p>
             <p class="you">Jij skiet als <b>{{ player_name }}</b></p>
             <button type="button" class="play">Start</button>
-            <p class="howto keys-only">← → draaien · ↓ of spatie: tuck · ↑ remmen.<br>Recht naar beneden gaat snel, schuin remt af.</p>
-            <p class="howto touch-only">Houd je duim op het scherm, je ski's draaien ernaartoe. Tuck met de knop rechtsonder.</p>
+            <p class="howto keys-only">← → draaien · ↓ of spatie: tuck · ↑ remmen.<br>Recht naar beneden gaat snel, schuin remt af. Tik ↓ in de lucht voor een salto.</p>
+            <p class="howto touch-only">Houd je duim op het scherm, je ski's draaien ernaartoe. Tuck met de knop rechtsonder, tik erop in de lucht voor een salto.</p>
             <p class="howto">+1,5 s per poortje · +3 s per Yappa-Y · −4 s bij een crash. In de lucht raak je niets. En onderaan komt er iets achter je aan.</p>
             <p class="credit label"><svg class="ymark" aria-hidden="true"><use href="#ysym"></use></svg>Kerstgame van Yapland</p>
         </section>

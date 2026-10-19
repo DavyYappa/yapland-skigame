@@ -17,6 +17,16 @@ class Client
 {
     public const MESSAGE_MAX = 140;
 
+    /** The bobblehead skiers a client can put on the piste; slope.js draws one per key. */
+    public const BOBBLEHEADS = [
+        'muts' => 'Roze muts',
+        'baard' => 'Baard',
+        'krullen' => 'Krullen en oorwarmers',
+        'bril' => 'Bril en pet',
+        'staart' => 'Paardenstaart',
+        'helm' => 'Helm en skibril',
+    ];
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -53,6 +63,11 @@ class Client
     #[Assert\Length(max: self::MESSAGE_MAX)]
     private string $message = '';
 
+    /** @var list<string> keys of self::BOBBLEHEADS */
+    #[ORM\Column(type: 'json')]
+    #[Assert\Choice(callback: [self::class, 'bobbleheadKeys'], multiple: true)]
+    private array $bobbleheads = [];
+
     #[ORM\Column]
     private bool $active = true;
 
@@ -62,7 +77,14 @@ class Client
     public function __construct()
     {
         $this->token = self::newToken();
+        $this->bobbleheads = self::bobbleheadKeys();
         $this->createdAt = new \DateTimeImmutable();
+    }
+
+    /** @return list<string> */
+    public static function bobbleheadKeys(): array
+    {
+        return array_keys(self::BOBBLEHEADS);
     }
 
     /** 12 random lowercase letters and digits, about 62 bits: not guessable, easy to type. */
@@ -153,6 +175,18 @@ class Client
     public function setMessage(string $message): void
     {
         $this->message = $message;
+    }
+
+    /** @return list<string> */
+    public function getBobbleheads(): array
+    {
+        return $this->bobbleheads;
+    }
+
+    /** @param list<string> $bobbleheads */
+    public function setBobbleheads(array $bobbleheads): void
+    {
+        $this->bobbleheads = array_values($bobbleheads);
     }
 
     public function isActive(): bool

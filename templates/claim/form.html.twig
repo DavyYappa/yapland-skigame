@@ -25,6 +25,19 @@
                 {{ form_row(form.accentColor) }}
             </div>
             {{ form_row(form.message) }}
+            <fieldset class="bobbleheads">
+                <legend>{{ form.bobbleheads.vars.label }}</legend>
+                <p class="muted small">{{ form.bobbleheads.vars.help }}</p>
+                <div class="bobblehead-choices">
+                    {% for choice in form.bobbleheads %}
+                        <label class="bobblehead">
+                            <canvas width="120" height="132" data-bobblehead="{{ choice.vars.value }}" aria-hidden="true"></canvas>
+                            <span>{{ form_widget(choice) }} {{ choice.vars.label }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
+                {{ form_errors(form.bobbleheads) }}
+            </fieldset>
             <div><button type="submit" class="btn">{{ editing ? 'Wijzigingen opslaan' : 'Publiceer ons spel' }}</button></div>
         {{ form_end(form) }}
     </section>

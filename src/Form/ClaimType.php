@@ -4,6 +4,7 @@ namespace App\Form;
 
 use App\Entity\Client;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\ColorType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
@@ -47,6 +48,14 @@ class ClaimType extends AbstractType
                 'empty_data' => '',
                 'attr' => ['maxlength' => Client::MESSAGE_MAX, 'rows' => 3, 'placeholder' => 'Fijne feesten en een sportief 2027!'],
                 'help' => \sprintf('Max. %d tekens.', Client::MESSAGE_MAX),
+            ])
+            ->add('bobbleheads', ChoiceType::class, [
+                'label' => 'Wie skiet er mee?',
+                'choices' => array_flip(Client::BOBBLEHEADS),
+                'multiple' => true,
+                'expanded' => true,
+                'required' => false,
+                'help' => 'Deze skiërs rijden rond op jullie piste. Vink er geen aan voor een rustige piste.',
             ]);
     }
 

@@ -2,6 +2,22 @@ import './styles/tokens.css';
 import './styles/app.css';
 import './styles/claim.css';
 import './copy.js';
+import { drawBobblehead } from './ski/slope.js';
+
+// The bobblehead picker shows each skier as the game draws it, wobbling unless motion is reduced
+const bobbleCanvases = [...document.querySelectorAll('canvas[data-bobblehead]')];
+if (bobbleCanvases.length) {
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const draw = (t) => {
+        for (const canvas of bobbleCanvases) {
+            const g = canvas.getContext('2d');
+            g.clearRect(0, 0, canvas.width, canvas.height);
+            drawBobblehead(g, canvas.dataset.bobblehead, canvas.width / 2, canvas.height - 14, 2, t);
+        }
+        if (!still) requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+}
 
 // Live preview on the claim form: logo, colors and message as the start screen of the game
 const form = document.getElementById('claim-form');

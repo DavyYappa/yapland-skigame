@@ -27,7 +27,9 @@ Een echt account (alleen `@yappa.be`): `symfony console app:user:create naam@yap
   door via een `data-config`-attribuut (automatisch ge-escaped). De piste zelf (wereld, fysica,
   tekenen) staat in `assets/ski/slope.js`, de wintervariant van Jeroens Zomerski Hallenberg:
   poortjes, schansen, tuck en remmen, koeien, collega's en de yeti. Het spel bewaart niets in de
-  browser, dus spellen van verschillende klanten delen geen gegevens.
+  browser, dus spellen van verschillende klanten delen geen gegevens. Salto: tik ↓ in de lucht.
+- **Bobbleheads** (`Client::BOBBLEHEADS`, getekend door `drawBobblehead` in `slope.js`): de klant
+  kiest in het claimformulier welke skiërs meerijden. Een nieuw figuur vraagt een sleutel in beide.
 - **Scorebord** (`App\Entity\Score`): de server kiest een willekeurige naam per bezoeker
   (`App\Service\PlayerNames`), dus geen persoonsgegevens en geen filter nodig.
   Een score wordt geweigerd als hij sneller is dan het spel kan (max. 500 punten per seconde
