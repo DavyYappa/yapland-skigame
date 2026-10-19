@@ -24,8 +24,11 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/ski/{token}', requirements: ['token' => '[a-z0-9]{12}'])]
 class SkiController extends AbstractController
 {
-    /** The game cannot score faster than this; anything above it was not played. */
-    private const MAX_POINTS_PER_SECOND = 40;
+    /**
+     * The game cannot score faster than this; anything above it was not played.
+     * A bot that takes every gate in slope.js averages up to ~250 points a second.
+     */
+    private const MAX_POINTS_PER_SECOND = 500;
 
     public function __construct(
         private readonly ClientRepository $clients,

@@ -23,10 +23,22 @@
         scoreUrl: score_url,
         top: top|map(s => {name: s.playerName, points: s.points, me: s.playerName == player_name}),
     }|json_encode }}">
-        <canvas aria-label="Skispel: ontwijk de bomen en rij door de poortjes"></canvas>
+        <canvas aria-label="Skispel: rij door de poortjes, spring over de schansen en blijf de yeti voor"></canvas>
 
         <div class="hud" hidden>
-            <span class="hud-score">0</span>
+            <div class="hud-card hud-clock">
+                <span class="label">Tijd</span>
+                <span class="hud-time">45.0</span>
+                <span class="hud-timebar"><i></i></span>
+            </div>
+            <div class="hud-card">
+                <span class="label">Score</span>
+                <span class="hud-score">0</span>
+            </div>
+            <span class="hud-card hud-combo" hidden></span>
+            <button type="button" class="hud-card pause" aria-label="Pauze">II</button>
+            <p class="off-piste" hidden>← terug naar de piste →</p>
+            <button type="button" class="tuck">Tuck<small>sneller</small></button>
         </div>
 
         <section class="panel start">
@@ -36,12 +48,20 @@
             <p class="message">{{ client.message }}</p>
             <p class="you">Jij skiet als <b>{{ player_name }}</b></p>
             <button type="button" class="play">Start</button>
-            <p class="howto">← → of tik links en rechts. Ontwijk de bomen, rij door de poortjes.</p>
+            <p class="howto keys-only">← → draaien · ↓ of spatie: tuck · ↑ remmen.<br>Recht naar beneden gaat snel, schuin remt af.</p>
+            <p class="howto touch-only">Houd je duim op het scherm, je ski's draaien ernaartoe. Tuck met de knop rechtsonder.</p>
+            <p class="howto">+1,5 s per poortje · +3 s per Yappa-Y · −4 s bij een crash. In de lucht raak je niets. En onderaan komt er iets achter je aan.</p>
             <p class="credit label"><svg class="ymark" aria-hidden="true"><use href="#ysym"></use></svg>Kerstgame van Yapland</p>
+        </section>
+
+        <section class="panel paused" hidden>
+            <p class="message">Pauze</p>
+            <button type="button" class="play resume">Verder skiën</button>
         </section>
 
         <section class="panel over" hidden>
             <p class="final">Je scoorde <b class="final-score">0</b></p>
+            <p class="verdict"></p>
             <p class="status" role="status"></p>
             <ol class="board"></ol>
             <button type="button" class="play">Nog eens</button>

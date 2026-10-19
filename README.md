@@ -24,11 +24,13 @@ Een echt account (alleen `@yappa.be`): `symfony console app:user:create naam@yap
 - **Klant** (`App\Entity\Client`): naam, logo, drie kleuren, kerstwens, online of niet.
   De URL is `/ski/{token}` met 12 willekeurige tekens: geen klantnaam in URL's of bestandsnamen.
 - **Spel** (`templates/ski/play.html.twig`, `assets/ski/game.js`): Twig geeft de instellingen
-  door via een `data-config`-attribuut (automatisch ge-escaped). Het spel zelf is een
-  plaatsvervanger tot we de code van de echte out-of-office hebben.
+  door via een `data-config`-attribuut (automatisch ge-escaped). De piste zelf (wereld, fysica,
+  tekenen) staat in `assets/ski/slope.js`, de wintervariant van Jeroens Zomerski Hallenberg:
+  poortjes, schansen, tuck en remmen, koeien, collega's en de yeti. Het spel bewaart niets in de
+  browser, dus spellen van verschillende klanten delen geen gegevens.
 - **Scorebord** (`App\Entity\Score`): de server kiest een willekeurige naam per bezoeker
   (`App\Service\PlayerNames`), dus geen persoonsgegevens en geen filter nodig.
-  Een score wordt geweigerd als hij sneller is dan het spel kan (max. 40 punten per seconde
+  Een score wordt geweigerd als hij sneller is dan het spel kan (max. 500 punten per seconde
   sinds het laden) en er gelden max. 20 scores per 10 minuten per IP-adres.
 - **Einde campagne** (`app.campaign_ends_at` in `config/services.yaml`): vanaf 1 februari 2027
   geeft elk spel een 404. `symfony console app:scores:purge` wist dan alle scores
