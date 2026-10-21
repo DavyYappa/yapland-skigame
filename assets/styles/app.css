@@ -118,3 +118,39 @@ input[type=color] { width: 64px; height: 38px; padding: 2px; border: 1px solid v
     .mainnav { order: 3; width: 100%; margin: 0; }
 }
 .optout { display: block; margin-top: 4px; font-size: 12px; color: var(--red); }
+
+/* Character creator for the skiers (assets/skiers.js), on the claim page and in the admin */
+.field-label { font-weight: 600; margin: 0; }
+.skiers-field { display: grid; gap: 8px; }
+.skiers-field .small { margin: 0; }
+.skier-editor { display: grid; gap: 12px; }
+.skier-cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.skier-card { appearance: none; font: inherit; color: var(--ink); display: grid; justify-items: center; align-content: end; gap: 4px; min-height: 120px; padding: 8px 6px; border: 1px solid var(--line); background: #F7FAFD; cursor: pointer; }
+.skier-card:hover { border-color: var(--mid); }
+.skier-card.on { border: 2px solid var(--blue); background: var(--white); }
+.skier-card:focus-visible, .skier-chip:focus-visible, .skier-tabs button:focus-visible { outline: 3px solid var(--peach); outline-offset: 2px; }
+.skier-card canvas { width: 60px; height: 64px; }
+.skier-card.add { align-content: center; color: var(--blue); font-weight: 600; border-style: dashed; }
+.skier-name { font-size: 12px; line-height: 1.2; overflow-wrap: anywhere; text-align: center; }
+.skier-studio { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; border: 2px solid var(--blue); background: var(--white); padding: 14px; }
+.skier-studio[hidden] { display: none; }
+.skier-stage { display: grid; gap: 8px; justify-items: center; align-content: start; }
+.skier-stage canvas { width: 150px; height: 170px; background: radial-gradient(circle at 50% 45%, #FFFFFF, #E6EEF4 75%); border: 1px solid var(--line); }
+.skier-side { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.skier-name-field { display: grid; gap: 4px; }
+.skier-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); }
+.skier-tabs button { appearance: none; font: inherit; font-weight: 600; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--mid); padding: 6px 8px; cursor: pointer; }
+.skier-tabs button.on { color: var(--ink); border-bottom-color: var(--blue); }
+.skier-rows { display: grid; gap: 10px; }
+.skier-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; align-items: center; }
+.skier-row-label { color: var(--mid); font-size: 13px; }
+.skier-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.skier-chip { appearance: none; font: inherit; font-size: 13px; padding: 5px 12px; border: 1px solid var(--line); background: var(--white); color: var(--ink); cursor: pointer; border-radius: 999px; }
+.skier-chip.on { border-color: var(--blue); background: var(--blue); color: var(--white); }
+.skier-chip.swatch { width: 30px; height: 30px; padding: 0; background: var(--swatch); border: 2px solid rgba(17, 17, 17, .2); }
+.skier-chip.swatch.on { outline: 3px solid var(--blue); outline-offset: 2px; background: var(--swatch); }
+.skier-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; }
+@media (max-width: 560px) {
+    .skier-studio { grid-template-columns: 1fr; }
+    .skier-row { grid-template-columns: 1fr; gap: 4px; }
+}

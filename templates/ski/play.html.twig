@@ -19,7 +19,7 @@
         logo: client.logoFilename ? asset('uploads/logos/' ~ client.logoFilename) : null,
         colors: {primary: client.primaryColor, secondary: client.secondaryColor, accent: client.accentColor},
         message: client.message,
-        bobbleheads: client.bobbleheads,
+        skiers: client.skiers,
         playerName: player_name,
         scoreUrl: score_url,
         top: top|map(s => {name: s.playerName, points: s.points, me: s.playerName == player_name}),

@@ -59,23 +59,22 @@ const C = {
     treeDim: '#466F58',
 };
 
-// The bobblehead skiers a client picks on the claim form; the keys match Client::BOBBLEHEADS
-const LOOKS = {
-    muts: { skin: '#F6D2B8', hair: '#E9C46A', jacket: '#4A7BD0', quote: 'Hé, voorrang!' },
-    baard: { skin: '#E9B48F', hair: '#6B4226', jacket: '#2F6444', quote: 'Mijn baard zit vol sneeuw!' },
-    krullen: { skin: '#8D5A3B', hair: '#1E1A17', jacket: '#E07A2E', quote: 'Oei, sorry!' },
-    bril: { skin: '#F2C9A8', hair: '#3B3B3B', jacket: '#7A4FB5', quote: 'Zonder bril zag ik je niet!' },
-    staart: { skin: '#F6D2B8', hair: '#C8552B', jacket: '#1D9A8A', quote: 'Rij eens wat voorzichtiger!' },
-    helm: { skin: '#D9A07A', hair: '#2B2B2B', jacket: '#C8202F', quote: 'Safety first, hé!' },
-};
+// What the bobblehead skiers shout when you hit them
+const SKIER_QUOTES = ['Hé, voorrang!', 'Oei, sorry!', 'Kijk uit waar je skiet!', 'Mijn bobbel!', 'Safety first, hé!'];
+
+// a color made darker (f < 1) or lighter (f > 1), for rims and visors
+function shade(hex, f) {
+    const n = parseInt(hex.slice(1), 16);
+    const c = (v) => Math.max(0, Math.min(255, Math.round(v * f)));
+    return 'rgb(' + c(n >> 16) + ',' + c((n >> 8) & 255) + ',' + c(n & 255) + ')';
+}
 
 /**
- * One bobblehead skier, feet at (X, Y), k pixels per unit, t in ms for the wobble.
- * Exported so the claim form shows exactly what skis on the piste.
+ * One bobblehead skier built from a look (see App\Entity\Skier::OPTIONS), feet at (X, Y),
+ * k pixels per unit, t in ms for the wobble. Exported so the character creator shows
+ * exactly what skis on the piste. Unknown values just draw nothing extra.
  */
-export function drawBobblehead(ctx, key, X, Y, k, t) {
-    const look = LOOKS[key];
-    if (!look) return;
+export function drawSkier(ctx, look, X, Y, k, t) {
     const oval = (x, y, rx, ry, color) => {
         ctx.fillStyle = color;
         ctx.beginPath();
@@ -88,6 +87,9 @@ export function drawBobblehead(ctx, key, X, Y, k, t) {
         ctx.arc(0, y, r, Math.PI, 0);
         ctx.fill();
     };
+    const hair = look.hair || '#2B2118';
+    const hat = look.hatColor || '#C8202F';
+    const style = look.style;
 
     ctx.save();
     ctx.translate(X, Y);
@@ -104,14 +106,14 @@ export function drawBobblehead(ctx, key, X, Y, k, t) {
     ctx.moveTo(9, -15);
     ctx.lineTo(14, 1);
     ctx.stroke();
-    ctx.fillStyle = '#2B2B2B';
-    ctx.fillRect(-5, -9, 4, 8);
-    ctx.fillRect(1, -9, 4, 8);
-    ctx.fillStyle = look.jacket;
+    ctx.fillStyle = look.pants || '#2B2B2B';
+    ctx.fillRect(-5, -10, 4, 9);
+    ctx.fillRect(1, -10, 4, 9);
+    ctx.fillStyle = look.jacket || '#4A7BD0';
     ctx.beginPath();
     ctx.roundRect(-8, -22, 16, 14, 5);
     ctx.fill();
-    ctx.strokeStyle = look.jacket;
+    ctx.strokeStyle = look.jacket || '#4A7BD0';
     ctx.lineWidth = 3.2;
     ctx.beginPath();
     ctx.moveTo(-7, -19);
@@ -125,79 +127,119 @@ export function drawBobblehead(ctx, key, X, Y, k, t) {
     ctx.rotate(Math.sin(t / 220) * 0.18);
     ctx.fillStyle = '#9AA0A0';
     ctx.fillRect(-1, -3, 2, 3);
-    if (key === 'muts') oval(0, -6, 14, 12.5, look.hair); // long hair behind the head
-    if (key === 'staart') {
+    // hair behind the head
+    if (style === 'lang') oval(0, -6, 14, 12.5, hair);
+    if (style === 'staart') {
         ctx.save();
         ctx.translate(11, -14);
         ctx.rotate(0.6 + Math.sin(t / 160) * 0.35);
-        oval(0, 6, 4.4, 8.5, look.hair);
+        oval(0, 6, 4.4, 8.5, hair);
         ctx.restore();
     }
-    oval(0, -12, 11, 11.5, look.skin);
+    if (style === 'knot' && look.hat !== 'muts' && look.hat !== 'kerstmuts' && look.hat !== 'helm') oval(0, -25, 5, 4.6, hair);
+
+    // face
+    oval(0, -12, 11, 11.5, look.skin || '#EBC3A3');
     oval(-4, -12, 1.3, 1.6, '#111111');
     oval(4, -12, 1.3, 1.6, '#111111');
     oval(-6.5, -8.5, 2, 1.3, 'rgba(232,120,120,.45)');
     oval(6.5, -8.5, 2, 1.3, 'rgba(232,120,120,.45)');
-    if (key === 'baard') oval(0, -5, 9.5, 6.5, look.hair);
-    ctx.strokeStyle = key === 'baard' ? '#F2E3D5' : '#111111';
+    if (look.beard === 'kort') oval(0, -5, 9.5, 6.5, hair);
+    if (look.beard === 'vol') oval(0, -4, 11, 8.5, hair);
+    const bearded = look.beard === 'kort' || look.beard === 'vol';
+    ctx.strokeStyle = bearded ? '#F2E3D5' : '#111111';
     ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(0, -8.5, 3, 0.15 * Math.PI, 0.85 * Math.PI);
-    ctx.stroke();
-
-    switch (key) {
-        case 'muts':
-            cap(-16, 11.4, '#F4A6C0');
-            ctx.fillStyle = '#E28AA8';
-            ctx.fillRect(-11.6, -17, 23.2, 3.5);
-            oval(0, -28, 3.5, 3.5, '#E28AA8');
-            break;
-        case 'baard':
-            cap(-16, 11.4, '#2E8B57');
+    if (look.mouth === 'oh') {
+        oval(0, -7.5, 1.8, 2.2, bearded ? '#F2E3D5' : '#7A2E2E');
+    } else {
+        ctx.beginPath();
+        ctx.arc(0, -8.5, look.mouth === 'grijns' ? 4 : 3, 0.15 * Math.PI, 0.85 * Math.PI);
+        if (look.mouth === 'grijns') {
+            ctx.closePath();
             ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(-11.6, -17, 23.2, 3.5);
-            oval(0, -28, 3.5, 3.5, '#E8B931');
+            ctx.fill();
+        }
+        ctx.stroke();
+    }
+    if (look.beard === 'snor') oval(0, -8.6, 4.2, 1.5, hair);
+
+    // hair on top
+    if (style === 'kort' || style === 'lang' || style === 'staart' || style === 'knot') {
+        cap(-14, 11.2, hair);
+        ctx.fillRect(-11.2, -15, 4, 5);
+        ctx.fillRect(7.2, -15, 4, 5);
+    }
+    const covered = ['muts', 'kerstmuts', 'helm', 'pet'].includes(look.hat);
+    if (style === 'krullen' && covered) {
+        // under a hat only the curls at the sides show, below the rim
+        for (const side of [-1, 1]) {
+            oval(side * 10.5, -11.5, 4.2, 4.2, hair);
+            oval(side * 9.5, -6.5, 3.6, 3.6, hair);
+        }
+    } else if (style === 'krullen') {
+        for (let i = 0; i <= 8; i++) {
+            const a = Math.PI + (i / 8) * Math.PI;
+            oval(Math.cos(a) * 10.5, -13 + Math.sin(a) * 10.5, 4.2, 4.2, hair);
+        }
+    }
+
+    switch (look.hat) {
+        case 'muts':
+            cap(-16, 11.6, hat);
+            ctx.fillStyle = shade(hat, 0.8);
+            ctx.fillRect(-11.8, -17, 23.6, 3.5);
+            oval(0, -28, 3.5, 3.5, shade(hat, 0.8));
             break;
-        case 'krullen':
-            for (let i = 0; i <= 8; i++) {
-                const a = Math.PI + (i / 8) * Math.PI;
-                oval(Math.cos(a) * 10.5, -13 + Math.sin(a) * 10.5, 4.2, 4.2, look.hair);
-            }
-            ctx.strokeStyle = '#C8202F';
+        case 'kerstmuts':
+            ctx.fillStyle = hat;
+            ctx.beginPath();
+            ctx.moveTo(-11, -16);
+            ctx.quadraticCurveTo(-2, -36, 13, -27);
+            ctx.lineTo(11, -16);
+            ctx.closePath();
+            ctx.fill();
+            oval(0, -16, 12, 3, '#FFFFFF');
+            oval(13, -27, 3.2, 3.2, '#FFFFFF');
+            break;
+        case 'helm':
+            cap(-12, 12, hat);
+            ctx.fillStyle = hat;
+            ctx.fillRect(-12, -15.5, 24, 4);
+            oval(-4, -21, 3, 1.5, 'rgba(255,255,255,.35)');
+            break;
+        case 'pet':
+            cap(-15, 11.4, hat);
+            oval(0, -14.5, 9, 2.6, shade(hat, 0.75));
+            break;
+        case 'oorwarmers':
+            ctx.strokeStyle = hat;
             ctx.lineWidth = 1.6;
             ctx.beginPath();
             ctx.arc(0, -13, 12, Math.PI, 0);
             ctx.stroke();
-            oval(-11.5, -11, 3.6, 3.6, '#C8202F');
-            oval(11.5, -11, 3.6, 3.6, '#C8202F');
+            oval(-11.5, -11, 3.6, 3.6, hat);
+            oval(11.5, -11, 3.6, 3.6, hat);
             break;
-        case 'bril':
-            cap(-15, 11.4, '#C8202F');
-            oval(0, -14.5, 9, 2.6, '#9E1823'); // visor
-            ctx.strokeStyle = '#111111';
-            ctx.lineWidth = 1.1;
-            for (const x of [-4, 4]) {
-                ctx.beginPath();
-                ctx.arc(x, -12, 3, 0, 7);
-                ctx.stroke();
-            }
+    }
+
+    if (look.glasses === 'rond') {
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = 1.1;
+        for (const x of [-4, 4]) {
             ctx.beginPath();
-            ctx.moveTo(-1, -12);
-            ctx.lineTo(1, -12);
+            ctx.arc(x, -12, 3, 0, 7);
             ctx.stroke();
-            break;
-        case 'staart':
-            cap(-14, 11.2, look.hair);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(-11.2, -17.5, 22.4, 3);
-            break;
-        case 'helm':
-            cap(-12, 12, '#2B2B2B');
-            ctx.fillStyle = '#2B2B2B';
-            ctx.fillRect(-12, -15.5, 24, 6.5);
-            oval(0, -12.3, 8, 3.2, '#E8B931'); // goggles
-            oval(-2.5, -13, 2.2, 1, 'rgba(255,255,255,.7)');
-            break;
+        }
+        ctx.beginPath();
+        ctx.moveTo(-1, -12);
+        ctx.lineTo(1, -12);
+        ctx.stroke();
+    }
+    if (look.glasses === 'skibril') {
+        ctx.fillStyle = '#2B2B2B';
+        ctx.fillRect(-11.5, -14, 23, 3.5);
+        oval(0, -12.3, 8, 3.2, '#E8B931');
+        oval(-2.5, -13, 2.2, 1, 'rgba(255,255,255,.7)');
     }
     ctx.restore();
 }
@@ -244,10 +286,9 @@ function beep(freq, dur = 0.1, type = 'triangle', vol = 0.05) {
 }
 
 /**
- * @param {{colors: {primary: string, secondary: string, accent: string}, font: string, bobbleheads?: string[]}} options
+ * @param {{colors: {primary: string, secondary: string, accent: string}, font: string, skiers?: object[]}} options
  */
-export function createSlope({ colors, font, bobbleheads = [] }) {
-    const skiers = bobbleheads.filter((key) => LOOKS[key]);
+export function createSlope({ colors, font, skiers = [] }) {
     let ctx = null;
     let W = 0;
     let H = 0;
@@ -335,8 +376,8 @@ export function createSlope({ colors, font, bobbleheads = [] }) {
                 else if (r < 0.68) objs.push({ t: 'reindeer', x, y, r: 22, vx: rnd(-40, 40), vy: rnd(-10, 20), ph: rnd(0, 6) });
                 else if (r < 0.74) objs.push({ t: 'sled', x, y, r: 17, vx: rnd(-45, 45), vy: rnd(110, 190), ph: rnd(0, 6) });
                 else if (r < 0.88 && skiers.length) {
-                    const key = pick(skiers);
-                    objs.push({ t: 'skier', x, y, r: 16, key, quote: LOOKS[key].quote, vx: pick([-1, 1]) * rnd(50, 110), vy: rnd(60, 140), ph: rnd(0, 6000) });
+                    const look = pick(skiers);
+                    objs.push({ t: 'skier', x, y, r: 16, look, name: look.name, quote: pick(SKIER_QUOTES), vx: pick([-1, 1]) * rnd(50, 110), vy: rnd(60, 140), ph: rnd(0, 6000) });
                 } else {
                     const b = pick(BYSTANDER_POT);
                     objs.push({ t: 'bystander', x, y, r: 17, ...b, talking: !!b.talking, vx: b.tipsy ? rnd(-60, 60) : rnd(-16, 16), ph: rnd(0, 6) });
@@ -1060,7 +1101,8 @@ export function createSlope({ colors, font, bobbleheads = [] }) {
                 }
                 case 'skier':
                     shadow(X, Y + 2 * S, 15 * S, 5 * S);
-                    drawBobblehead(ctx, o.key, X, Y, S * 1.15, now + o.ph);
+                    drawSkier(ctx, o.look, X, Y, S * 1.15, now + o.ph);
+                    if (o.name && S > 0.42) nameTag(X, Y - 64 * S, o.name);
                     break;
                 case 'sled': {
                     const w = o.r * S;
@@ -1088,22 +1130,25 @@ export function createSlope({ colors, font, bobbleheads = [] }) {
                     blob(X, Y - 13 * S + bob, w * 0.44, w * 0.44, C.peach);
                     hat(X, Y - 15 * S + bob, w * 0.46, o.elf);
                     ctx.restore();
-                    if (S > 0.42) {
-                        setFont(9 * S);
-                        ctx.textAlign = 'center';
-                        ctx.textBaseline = 'alphabetic';
-                        const tw = ctx.measureText(o.name).width;
-                        ctx.fillStyle = 'rgba(255,255,255,.92)';
-                        roundRect(X - tw / 2 - 6 * S, Y - 50 * S + bob, tw + 12 * S, 15 * S, 7 * S);
-                        ctx.fill();
-                        ctx.fillStyle = C.ink;
-                        ctx.fillText(o.name, X, Y - 39 * S + bob);
-                    }
+                    if (S > 0.42) nameTag(X, Y - 50 * S + bob, o.name);
                     if (o.talking && S > 0.38) balloon(X, Y - 56 * S + bob, o.quote);
                     break;
                 }
             }
         }
+    }
+
+    // white name plate, top edge at Y
+    function nameTag(X, Y, name) {
+        setFont(9 * S);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        const tw = ctx.measureText(name).width;
+        ctx.fillStyle = 'rgba(255,255,255,.92)';
+        roundRect(X - tw / 2 - 6 * S, Y, tw + 12 * S, 15 * S, 7 * S);
+        ctx.fill();
+        ctx.fillStyle = C.ink;
+        ctx.fillText(name, X, Y + 11 * S);
     }
 
     // speech balloon for whoever always has something to say

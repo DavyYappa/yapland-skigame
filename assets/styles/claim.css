@@ -54,13 +54,3 @@
 .howto summary, .raw-html summary { cursor: pointer; color: var(--blue); font-weight: 600; }
 .howto ul { margin-top: 10px; }
 
-/* Bobblehead picker: each choice shows the skier, drawn by the game itself */
-.bobbleheads { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
-.bobbleheads legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
-.bobbleheads .small { margin: 0; }
-.bobblehead-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
-.bobblehead { display: grid; justify-items: center; gap: 4px; padding: 8px 6px; border: 1px solid var(--line); background: #F7FAFD; cursor: pointer; text-align: center; font-size: 13px; }
-.bobblehead:has(input:checked) { border-color: var(--ink); background: var(--white); }
-.bobblehead:has(input:focus-visible) { outline: 3px solid var(--blue); outline-offset: 2px; }
-.bobblehead canvas { width: 84px; height: 92px; }
-.bobblehead span { display: flex; gap: 6px; align-items: center; font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; }

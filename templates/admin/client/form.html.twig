@@ -25,7 +25,11 @@
         </div>
 
         {{ form_row(form.message) }}
-        {{ form_row(form.bobbleheads) }}
+        <div class="skiers-field">
+            <p class="field-label">Skiërs op de piste</p>
+            {{ form_widget(form.skiers) }}
+            {{ form_errors(form.skiers) }}
+        </div>
         <div>
             <label class="check">{{ form_widget(form.active) }} Online</label>
             <span class="muted">Uitvinken om het spel klaar te zetten zonder dat de link al werkt.</span>

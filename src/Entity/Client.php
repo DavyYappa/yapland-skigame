@@ -17,15 +17,6 @@ class Client
 {
     public const MESSAGE_MAX = 140;
 
-    /** The bobblehead skiers a client can put on the piste; slope.js draws one per key. */
-    public const BOBBLEHEADS = [
-        'muts' => 'Roze muts',
-        'baard' => 'Baard',
-        'krullen' => 'Krullen en oorwarmers',
-        'bril' => 'Bril en pet',
-        'staart' => 'Paardenstaart',
-        'helm' => 'Helm en skibril',
-    ];
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -63,10 +54,9 @@ class Client
     #[Assert\Length(max: self::MESSAGE_MAX)]
     private string $message = '';
 
-    /** @var list<string> keys of self::BOBBLEHEADS */
+    /** @var list<array<string, string>> looks made in the character creator, see Skier */
     #[ORM\Column(type: 'json')]
-    #[Assert\Choice(callback: [self::class, 'bobbleheadKeys'], multiple: true)]
-    private array $bobbleheads = [];
+    private array $skiers = Skier::DEFAULTS;
 
     #[ORM\Column]
     private bool $active = true;
@@ -77,15 +67,9 @@ class Client
     public function __construct()
     {
         $this->token = self::newToken();
-        $this->bobbleheads = self::bobbleheadKeys();
         $this->createdAt = new \DateTimeImmutable();
     }
 
-    /** @return list<string> */
-    public static function bobbleheadKeys(): array
-    {
-        return array_keys(self::BOBBLEHEADS);
-    }
 
     /** 12 random lowercase letters and digits, about 62 bits: not guessable, easy to type. */
     public static function newToken(): string
@@ -177,16 +161,15 @@ class Client
         $this->message = $message;
     }
 
-    /** @return list<string> */
-    public function getBobbleheads(): array
+    /** @return list<array<string, string>> */
+    public function getSkiers(): array
     {
-        return $this->bobbleheads;
+        return $this->skiers;
     }
 
-    /** @param list<string> $bobbleheads */
-    public function setBobbleheads(array $bobbleheads): void
+    public function setSkiers(mixed $skiers): void
     {
-        $this->bobbleheads = array_values($bobbleheads);
+        $this->skiers = Skier::sanitize($skiers);
     }
 
     public function isActive(): bool
