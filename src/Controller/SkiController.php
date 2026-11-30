@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Client;
 use App\Entity\Score;
 use App\Repository\ClientRepository;
+use App\Repository\GameRepository;
 use App\Repository\ScoreRepository;
 use App\Service\Campaign;
 use App\Service\GameToken;
@@ -36,6 +37,7 @@ class SkiController extends AbstractController
         private readonly ScoreRepository $scores,
         private readonly Campaign $campaign,
         private readonly GameToken $games,
+        private readonly GameRepository $records,
     ) {
     }
 
@@ -146,7 +148,8 @@ class SkiController extends AbstractController
     private function findLiveGame(string $token): array
     {
         $game = $this->games->decode($token);
-        if (null === $game || $this->campaign->isOver()) {
+        // No record: deleted in the admin (or wiped), so every link of that game stops
+        if (null === $game || $this->campaign->isOver() || null === $this->records->find($game['id'])) {
             throw $this->createNotFoundException();
         }
 

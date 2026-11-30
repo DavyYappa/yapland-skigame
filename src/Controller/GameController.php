@@ -2,10 +2,13 @@
 
 namespace App\Controller;
 
+use App\Entity\Game;
 use App\Entity\Skier;
 use App\Form\GameType;
+use App\Repository\GameRepository;
 use App\Service\Campaign;
 use App\Service\GameToken;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,6 +25,7 @@ class GameController extends AbstractController
 {
     public function __construct(
         private readonly GameToken $games,
+        private readonly GameRepository $records,
         private readonly Campaign $campaign,
     ) {
     }
@@ -29,6 +33,7 @@ class GameController extends AbstractController
     #[Route('/maak', name: 'game_new', methods: ['GET', 'POST'])]
     public function new(
         Request $request,
+        EntityManagerInterface $em,
         #[Autowire(service: 'limiter.claim_submit')] RateLimiterFactoryInterface $claimLimiter,
     ): Response {
         if ($this->campaign->claimIsOver() || $this->campaign->isOver()) {
@@ -38,7 +43,12 @@ class GameController extends AbstractController
         }
 
         $from = $this->games->decode($request->query->getString('van'));
-        $form = $this->createForm(GameType::class, $from ?? [
+        // A game the admin deleted cannot come back through its old link: that makes a new game
+        $record = null !== $from ? $this->records->find($from['id']) : null;
+        if (null === $record) {
+            $from = null;
+        }
+        $form = $this->createForm(GameType::class, null !== $from ? ['company' => $record->getCompany()] + $from : [
             'primaryColor' => '#1D408E',
             'secondaryColor' => '#2F6444',
             'accentColor' => '#F6BA93',
@@ -55,7 +65,15 @@ class GameController extends AbstractController
             }
 
             if ($form->isValid()) {
-                $token = $this->games->encode(['id' => $from['id'] ?? null] + $form->getData());
+                $data = $form->getData();
+                $token = $this->games->encode(['id' => $from['id'] ?? null] + $data);
+                $game = $this->games->decode($token);
+                if (null === $record) {
+                    $record = new Game($game['id']);
+                    $em->persist($record);
+                }
+                $record->update($data['company'], $token, $game);
+                $em->flush();
 
                 return $this->redirectToRoute('game_done', ['token' => $token]);
             }
@@ -72,7 +90,8 @@ class GameController extends AbstractController
     #[Route('/maak/klaar/{token}', name: 'game_done', requirements: ['token' => GameToken::PATTERN], methods: ['GET'])]
     public function done(string $token): Response
     {
-        if (null === $this->games->decode($token)) {
+        $game = $this->games->decode($token);
+        if (null === $game || null === $this->records->find($game['id'])) {
             throw $this->createNotFoundException();
         }
 

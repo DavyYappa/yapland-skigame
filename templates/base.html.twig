@@ -18,6 +18,7 @@
             {% if app.user %}
                 {% set route = app.request.attributes.get('_route') %}
                 <nav class="mainnav" aria-label="Admin">
+                    <a href="{{ path('admin_games') }}" {{ route starts with 'admin_game' ? 'aria-current="page"' }}>Spellen</a>
                     <a href="{{ path('admin_clients') }}" {{ route starts with 'admin_client' ? 'aria-current="page"' }}>Klanten</a>
                 </nav>
                 <nav>

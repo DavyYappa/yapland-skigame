@@ -3,9 +3,11 @@
 namespace App\Form;
 
 use App\Entity\Client;
+use App\Entity\Game;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ColorType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\UrlType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -26,6 +28,12 @@ class GameType extends AbstractType
         ];
 
         $builder
+            ->add('company', TextType::class, [
+                'label' => 'Bedrijfsnaam',
+                'help' => 'Zien enkel wij, niet de spelers.',
+                'attr' => ['maxlength' => Game::COMPANY_MAX, 'autocomplete' => 'organization'],
+                'constraints' => [new Assert\NotBlank(message: 'Vul jullie bedrijfsnaam in.'), new Assert\Length(max: Game::COMPANY_MAX)],
+            ])
             ->add('logo', UrlType::class, [
                 'label' => 'Link naar jullie logo',
                 'required' => false,

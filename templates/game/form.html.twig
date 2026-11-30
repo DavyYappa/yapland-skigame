@@ -18,6 +18,7 @@
 <div class="claim-layout">
     <section class="card">
         {{ form_start(form, {attr: {class: 'stack', id: 'claim-form', novalidate: 'novalidate'}}) }}
+            {{ form_row(form.company) }}
             {{ form_row(form.logo) }}
             <div class="colors">
                 {{ form_row(form.primaryColor) }}

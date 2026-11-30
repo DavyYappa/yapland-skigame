@@ -35,6 +35,24 @@ class ScoreRepository extends ServiceEntityRepository
         return $this->count(['client' => $client]);
     }
 
+    /** @return array<string, int> number of scores per stateless game id */
+    public function countPerGame(): array
+    {
+        $rows = $this->createQueryBuilder('s')
+            ->select('s.game AS game, COUNT(s.id) AS n')
+            ->andWhere('s.game IS NOT NULL')
+            ->groupBy('s.game')
+            ->getQuery()
+            ->getArrayResult();
+
+        return array_column($rows, 'n', 'game');
+    }
+
+    public function deleteForGame(string $game): int
+    {
+        return $this->createQueryBuilder('s')->delete()->andWhere('s.game = :game')->setParameter('game', $game)->getQuery()->execute();
+    }
+
     public function deleteAll(): int
     {
         return $this->createQueryBuilder('s')->delete()->getQuery()->execute();

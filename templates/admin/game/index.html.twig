@@ -1,0 +1,49 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Spellen{% endblock %}
+
+{% block body %}
+<div class="page-head">
+    <div>
+        <h1>Spellen</h1>
+        <p class="muted">Alles wat klanten via {{ url('game_new') }} maakten. Verwijderen haalt elke link van dat spel offline en wist de scores; dat kan niet ongedaan worden.</p>
+    </div>
+</div>
+
+{% if games is empty %}
+    <section class="card empty">
+        <h2>Nog geen spellen</h2>
+        <p class="muted">Zodra iemand op /maak een spel maakt, staat het hier.</p>
+    </section>
+{% else %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Bedrijf</th><th>Logo</th><th>Kerstwens</th><th>Scores</th><th>Gemaakt</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for game in games %}
+                    <tr>
+                        <td>
+                            <span class="swatches" aria-hidden="true"><i style="background: {{ game.summary.primaryColor }}"></i></span>
+                            {{ game.company }}
+                        </td>
+                        {# The logo sits on the client's own site; no-referrer keeps our admin URL out of their logs #}
+                        <td>{% if game.summary.logo %}<img class="logo-thumb" src="{{ game.summary.logo }}" alt="" referrerpolicy="no-referrer">{% else %}<span class="muted">geen</span>{% endif %}</td>
+                        <td>{{ game.summary.message }}</td>
+                        <td class="num">{{ score_counts[game.id] ?? 0 }}</td>
+                        <td class="num">{{ game.createdAt|date('d/m/Y H:i') }}{% if game.updatedAt != game.createdAt %}<br><span class="muted small">aangepast {{ game.updatedAt|date('d/m H:i') }}</span>{% endif %}</td>
+                        <td>
+                            <a href="{{ url('game_play', {token: game.token}) }}" target="_blank" rel="noopener">Bekijken</a>
+                            <form method="post" action="{{ path('admin_game_delete', {id: game.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('delete-game' ~ game.id) }}">
+                                <button class="btn danger">Verwijderen</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+{% endblock %}
