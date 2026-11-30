@@ -14,12 +14,11 @@
         {{ include('_ymark.html.twig') }}
         {% block header %}
         <header class="topbar">
-            <a class="brand" href="{{ path('admin_clients') }}"><svg class="ymark" aria-hidden="true"><use href="#ysym"></use></svg>Skikerst <span>admin</span></a>
+            <a class="brand" href="{{ path('admin_games') }}"><svg class="ymark" aria-hidden="true"><use href="#ysym"></use></svg>Skikerst <span>admin</span></a>
             {% if app.user %}
                 {% set route = app.request.attributes.get('_route') %}
                 <nav class="mainnav" aria-label="Admin">
                     <a href="{{ path('admin_games') }}" {{ route starts with 'admin_game' ? 'aria-current="page"' }}>Spellen</a>
-                    <a href="{{ path('admin_clients') }}" {{ route starts with 'admin_client' ? 'aria-current="page"' }}>Klanten</a>
                 </nav>
                 <nav>
                     <span class="muted">{{ app.user.email }}</span>

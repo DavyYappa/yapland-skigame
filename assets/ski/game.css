@@ -18,14 +18,6 @@ body.ski {
     flex-direction: column;
 }
 
-.preview-bar {
-    background: var(--black);
-    color: var(--white);
-    text-align: center;
-    padding: 7px 12px;
-}
-.preview-bar.label { color: var(--white); }
-
 .stage { position: relative; flex: 1; min-height: 0; min-width: 0; overflow: hidden; touch-action: none; user-select: none; }
 .stage canvas { position: absolute; inset: 0; display: block; }
 

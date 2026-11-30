@@ -2,7 +2,6 @@
 
 namespace App\Form;
 
-use App\Entity\Client;
 use App\Entity\Game;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ColorType;
@@ -51,9 +50,9 @@ class GameType extends AbstractType
             ->add('message', TextareaType::class, [
                 'label' => 'Jullie kerstwens',
                 'empty_data' => '',
-                'attr' => ['maxlength' => Client::MESSAGE_MAX, 'rows' => 3, 'placeholder' => 'Fijne feesten en een sportief 2027!'],
-                'help' => \sprintf('Max. %d tekens.', Client::MESSAGE_MAX),
-                'constraints' => [new Assert\NotBlank(message: 'Schrijf een kerstwens.'), new Assert\Length(max: Client::MESSAGE_MAX)],
+                'attr' => ['maxlength' => Game::MESSAGE_MAX, 'rows' => 3, 'placeholder' => 'Fijne feesten en een sportief 2027!'],
+                'help' => \sprintf('Max. %d tekens.', Game::MESSAGE_MAX),
+                'constraints' => [new Assert\NotBlank(message: 'Schrijf een kerstwens.'), new Assert\Length(max: Game::MESSAGE_MAX)],
             ])
             ->add('skiers', SkiersType::class);
     }
@@ -63,7 +62,7 @@ class GameType extends AbstractType
         $resolver->setDefaults(['data_class' => null]);
     }
 
-    // Same field names as the claim form, so assets/claim.js drives the live preview for both
+    // assets/claim.js finds the fields by these names (claim[...]) for the live preview
     public function getBlockPrefix(): string
     {
         return 'claim';

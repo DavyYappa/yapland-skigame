@@ -3,8 +3,8 @@
 namespace App\Entity;
 
 /**
- * The look of one skier on a client's piste, made in the character creator.
- * Not a Doctrine entity: Client stores its skiers as JSON. The options are the only
+ * The look of one skier on a client's piste, made in the character creator on /maak.
+ * Not a Doctrine entity: the skiers travel in the game's signed link (GameToken). The options are the only
  * values the game draws (drawSkier in assets/ski/slope.js); sanitize() keeps nothing else.
  */
 final class Skier

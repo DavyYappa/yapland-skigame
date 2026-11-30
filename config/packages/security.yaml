@@ -18,7 +18,7 @@ security:
             form_login:
                 login_path: app_login
                 check_path: app_login
-                default_target_path: admin_clients
+                default_target_path: admin_games
                 enable_csrf: true
             logout:
                 path: app_logout

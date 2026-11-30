@@ -58,8 +58,7 @@ input[type=color] { width: 64px; height: 38px; padding: 2px; border: 1px solid v
 .stack .form-help, .stack [id$=_help] { color: var(--mid); font-size: 13px; }
 .stack ul { color: var(--red); margin: 0; padding-left: 18px; }
 .colors { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
-.current-logo { display: flex; gap: 12px; align-items: center; }
-.current-logo img, .logo-thumb { max-height: 48px; max-width: 160px; }
+.logo-thumb { max-height: 48px; max-width: 160px; }
 
 .table-wrap { overflow-x: auto; background: var(--white); }
 .table-wrap table { width: 100%; border-collapse: collapse; min-width: 560px; }
@@ -80,7 +79,6 @@ input[type=color] { width: 64px; height: 38px; padding: 2px; border: 1px solid v
 
 .copy-row { display: flex; gap: 8px; }
 .copy-row input, .copy-row textarea { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
-.signature-preview { padding: 18px; border: 1px dashed var(--line); background: var(--white); overflow-x: auto; }
 
 .board { list-style: none; counter-reset: rank; margin: 0; padding: 0; max-width: 420px; }
 .board li { counter-increment: rank; display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--grey); }
@@ -112,7 +110,6 @@ input[type=color] { width: 64px; height: 38px; padding: 2px; border: 1px solid v
 .table-wrap td.email { white-space: nowrap; }
 .confirm-form { display: grid; gap: 12px; }
 
-.mail-preview { width: 100%; height: 560px; border: 1px solid var(--line); background: var(--grey); }
 .raw-html textarea { width: 100%; margin-top: 8px; font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
 
 @media (max-width: 720px) {

@@ -6,12 +6,11 @@ use App\Repository\ScoreRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * One finished run, on a stored client game or on a stateless game (its id from GameToken). The name is picked by the server from a fixed list,
+ * One finished run on a game from /maak (its id from GameToken). The name is picked by the server from a fixed list,
  * so the scoreboard holds no personal data and needs no filter.
  */
 #[ORM\Entity(repositoryClass: ScoreRepository::class)]
 #[ORM\Table(name: 'app_scores')]
-#[ORM\Index(columns: ['client_id', 'points'])]
 #[ORM\Index(columns: ['game', 'points'])]
 class Score
 {
@@ -20,12 +19,8 @@ class Score
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\ManyToOne]
-    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
-    private ?Client $client;
-
-    #[ORM\Column(length: 12, nullable: true)]
-    private ?string $game;
+    #[ORM\Column(length: 12)]
+    private string $game;
 
     #[ORM\Column(length: 60)]
     private string $playerName;
@@ -36,10 +31,9 @@ class Score
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
-    public function __construct(Client|string $game, string $playerName, int $points)
+    public function __construct(string $game, string $playerName, int $points)
     {
-        $this->client = $game instanceof Client ? $game : null;
-        $this->game = \is_string($game) ? $game : null;
+        $this->game = $game;
         $this->playerName = $playerName;
         $this->points = $points;
         $this->createdAt = new \DateTimeImmutable();
@@ -50,9 +44,9 @@ class Score
         return $this->id;
     }
 
-    public function getClient(): ?Client
+    public function getGame(): string
     {
-        return $this->client;
+        return $this->game;
     }
 
     public function getPlayerName(): string

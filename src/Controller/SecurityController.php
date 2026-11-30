@@ -12,14 +12,14 @@ class SecurityController extends AbstractController
     #[Route('/', name: 'app_home')]
     public function home(): Response
     {
-        return $this->redirectToRoute('admin_clients');
+        return $this->redirectToRoute('admin_games');
     }
 
     #[Route('/login', name: 'app_login')]
     public function login(AuthenticationUtils $authenticationUtils): Response
     {
         if ($this->getUser()) {
-            return $this->redirectToRoute('admin_clients');
+            return $this->redirectToRoute('admin_games');
         }
 
         return $this->render('security/login.html.twig', [

@@ -2,7 +2,6 @@
 
 namespace App\Service;
 
-use App\Entity\Client;
 use App\Entity\Skier;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\String\ByteString;
@@ -59,17 +58,17 @@ final class GameToken
         ];
     }
 
-    /** An unsaved Client, so the game template and its helpers work unchanged. Never persist it. */
-    public function toClient(array $game): Client
+    /** Black or white, whichever reads best on a #RRGGBB color (WCAG relative luminance). Same rule as assets/claim.js. */
+    public static function textOn(string $hex): string
     {
-        $client = new Client();
-        $client->setPrimaryColor($game['primaryColor']);
-        $client->setSecondaryColor($game['secondaryColor']);
-        $client->setAccentColor($game['accentColor']);
-        $client->setMessage($game['message']);
-        $client->setSkiers($game['skiers']);
+        $channel = static function (string $c): float {
+            $c = hexdec($c) / 255;
 
-        return $client;
+            return $c <= 0.03928 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4;
+        };
+        [$r, $g, $b] = str_split(ltrim($hex, '#'), 2);
+
+        return 0.2126 * $channel($r) + 0.7152 * $channel($g) + 0.0722 * $channel($b) > 0.179 ? '#111111' : '#FFFFFF';
     }
 
     /**

@@ -23,7 +23,7 @@ set('default_timeout', 600);
 set('keep_releases', 3);
 
 set('shared_files', ['.env']);
-set('shared_dirs', ['var/log', 'public/uploads']);
+set('shared_dirs', ['var/log']);
 set('writable_dirs', []);
 set('writable_mode', 'chmod');
 set('use_relative_symlink', false);

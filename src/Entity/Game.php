@@ -14,6 +14,7 @@ use Doctrine\ORM\Mapping as ORM;
 class Game
 {
     public const COMPANY_MAX = 120;
+    public const MESSAGE_MAX = 140;
 
     #[ORM\Id]
     #[ORM\Column(length: 12)]

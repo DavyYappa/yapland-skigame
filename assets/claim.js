@@ -15,7 +15,7 @@ if (form && preview) {
     const field = (name) => form.querySelector(`[name="claim[${name}]"]`);
     const fallbackMessage = message.textContent;
 
-    // Same rule as Client::getTextOnPrimary(): black or white, whichever reads best
+    // Same rule as GameToken::textOn(): black or white, whichever reads best
     const textOn = (hex) => {
         const [r, g, b] = [1, 3, 5].map((i) => {
             const c = parseInt(hex.slice(i, i + 2), 16) / 255;

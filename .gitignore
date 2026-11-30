@@ -13,8 +13,6 @@
 /public/assets/
 /assets/vendor/
 ###< symfony/asset-mapper ###
-/public/uploads/logos/*
-!/public/uploads/logos/.gitkeep
 
 # Local environment files are never committed; see .env.example
 /.env

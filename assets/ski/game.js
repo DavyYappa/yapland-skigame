@@ -106,19 +106,13 @@ async function finish(reason) {
     overPanel.hidden = false;
     overPanel.querySelector('.play').focus();
 
-    if (!config.scoreUrl) {
-        statusLine.textContent = 'Voorbeeld: deze score wordt niet bewaard.';
-        renderBoard(config.top);
-        return;
-    }
-
     statusLine.textContent = 'Score doorsturen…';
     try {
         const response = await fetch(config.scoreUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            // A stateless game (/spel) proves its load with a signed ticket instead of a session cookie
-            body: JSON.stringify(config.ticket ? { points, ticket: config.ticket } : { points }),
+            // The game proves its load with a signed ticket instead of a session cookie (it lives in an iframe)
+            body: JSON.stringify({ points, ticket: config.ticket }),
         });
         const data = await response.json();
         if (!response.ok) {
