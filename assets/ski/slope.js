@@ -7,7 +7,13 @@
 
 const PISTE_HALF = 430; // half the piste width
 const FOREST = PISTE_HALF + 158; // behind this the forest starts, out of reach
-const HORIZON = 0.3; // screen position of the skier, 0 = top
+// Screen position of the skier, 0 = top. High up for a long view ahead; when the yeti closes in
+// the camera slides down so you see him coming (zoomed in, there is little room behind the skier).
+const HORIZON = 0.24;
+const HORIZON_YETI = 0.44;
+// World units across the screen: lower = more zoomed in. The piste is 2 × PISTE_HALF wide.
+const VIEW_WIDE = 720;
+const VIEW_NARROW = 440; // phones and small iframes
 const MAX_DIR = 1.3; // sharpest heading, in radians from the fall line
 
 const START_TIME = 45; // seconds on the clock at the start
@@ -286,18 +292,33 @@ function beep(freq, dur = 0.1, type = 'triangle', vol = 0.05) {
 }
 
 /**
- * @param {{colors: {primary: string, secondary: string, accent: string}, font: string, skiers?: object[]}} options
+ * @param {{colors: {primary: string, secondary: string, accent: string}, font: string, skiers?: object[], art?: Record<string, string>}} options
+ *   art: URLs of the designer's SVGs (ski, tuck, jump, yeti). Until one has loaded, or if it fails, the drawn version shows.
  */
-export function createSlope({ colors, font, skiers = [] }) {
+export function createSlope({ colors, font, skiers = [], art = {} }) {
     let ctx = null;
     let W = 0;
     let H = 0;
     let S = 1; // pixels per world unit
     let viewW = 900;
     let camX = 0;
+    let horizon = HORIZON;
     let vignette = null;
 
     const P = {};
+
+    // The designer's skier wears Yappa blue (#1E408B); it becomes the client's primary color
+    const sprites = {};
+    for (const [key, url] of Object.entries(art)) {
+        fetch(url)
+            .then((r) => (r.ok ? r.text() : Promise.reject()))
+            .then((svg) => {
+                const img = new Image();
+                img.onload = () => (sprites[key] = img);
+                img.src = URL.createObjectURL(new Blob([svg.replace(/#1e408b/gi, colors.primary)], { type: 'image/svg+xml' }));
+            })
+            .catch(() => {});
+    }
     let yeti = null;
     let objs = [];
     let pops = [];
@@ -417,6 +438,7 @@ export function createSlope({ colors, font, skiers = [] }) {
     function start() {
         Object.assign(P, { x: 0, y: 0, dir: 0, v: 120, vy: 120, z: 0, vz: 0, rot: 0, lean: 0, crash: 0, air: 0, spin: 0, inv: 0, jumped: false, flip: 0, flipTarget: 0 });
         yeti = null;
+        horizon = HORIZON;
         time = START_TIME;
         score = 0;
         combo = 1;
@@ -508,7 +530,7 @@ export function createSlope({ colors, font, skiers = [] }) {
             if (yeti.y > P.y - 20 && Math.abs(yeti.x - P.x) < 46 && P.z <= 60) return 'yeti';
         }
 
-        generate(P.y + (H * (1 - HORIZON)) / S + 900);
+        generate(P.y + (H * (1 - horizon)) / S + 900);
         for (let i = objs.length - 1; i >= 0; i--) {
             const o = objs[i];
             if (o.y < P.y - 400 / S - 200) {
@@ -528,6 +550,8 @@ export function createSlope({ colors, font, skiers = [] }) {
         moveParticles(dt);
         if (shake > 0) shake = Math.max(0, shake - dt * 30);
         camX += (P.x * 0.78 - camX) * Math.min(1, dt * 6); // keep the skier in view
+        const yetiNear = yeti && P.y - yeti.y < 700;
+        horizon += ((yetiNear ? HORIZON_YETI : HORIZON) - horizon) * Math.min(1, dt * 1.5);
 
         return null;
     }
@@ -680,7 +704,7 @@ export function createSlope({ colors, font, skiers = [] }) {
         P.crash = 0;
         tucking = false;
         yeti = null;
-        generate(P.y + (H * (1 - HORIZON)) / S + 900);
+        generate(P.y + (H * (1 - horizon)) / S + 900);
         objs = objs.filter((o) => o.y >= P.y - 600);
         moveParticles(dt);
         camX += (P.x * 0.78 - camX) * Math.min(1, dt * 3);
@@ -690,7 +714,7 @@ export function createSlope({ colors, font, skiers = [] }) {
         ctx = context;
         W = width;
         H = height;
-        viewW = W < 700 ? 600 : 980;
+        viewW = W < 700 ? VIEW_NARROW : VIEW_WIDE;
         S = W / viewW;
         vignette = ctx.createRadialGradient(W / 2, H * 0.4, Math.min(W, H) * 0.35, W / 2, H * 0.45, Math.max(W, H) * 0.78);
         vignette.addColorStop(0, 'rgba(0,0,0,0)');
@@ -700,7 +724,7 @@ export function createSlope({ colors, font, skiers = [] }) {
     /* ---------------- drawing ---------------- */
 
     const sx = (x) => (x - camX) * S + W / 2;
-    const sy = (y) => (y - P.y) * S + H * HORIZON;
+    const sy = (y) => (y - P.y) * S + H * horizon;
     const setFont = (px) => (ctx.font = '700 ' + px + 'px ' + font);
 
     function blob(X, Y, rx, ry, color, alpha = 1) {
@@ -720,8 +744,8 @@ export function createSlope({ colors, font, skiers = [] }) {
     }
 
     function drawGround() {
-        const top = P.y - (H * HORIZON) / S - 60;
-        const bot = P.y + (H * (1 - HORIZON)) / S + 60;
+        const top = P.y - (H * horizon) / S - 60;
+        const bot = P.y + (H * (1 - horizon)) / S + 60;
         const lx = sx(-PISTE_HALF);
         const rx = sx(PISTE_HALF);
 
@@ -873,8 +897,8 @@ export function createSlope({ colors, font, skiers = [] }) {
     }
 
     function drawObjects() {
-        const top = P.y - (H * HORIZON) / S - 120;
-        const bot = P.y + (H * (1 - HORIZON)) / S + 120;
+        const top = P.y - (H * horizon) / S - 120;
+        const bot = P.y + (H * (1 - horizon)) / S + 120;
         const now = performance.now();
         for (const o of objs) {
             if (o.y < top) continue;
@@ -1199,6 +1223,13 @@ export function createSlope({ colors, font, skiers = [] }) {
         if (P.crash > 0) ctx.rotate(Math.sin(performance.now() / 40) * 0.5);
         const k = S * (1 + lift * 0.55) * 1.35;
         const tk = tucking && P.z <= 0;
+        const sprite = P.z > 0 ? sprites.jump || sprites.ski : tk ? sprites.tuck || sprites.ski : sprites.ski;
+        if (sprite) {
+            // 500×500 viewBox, the skier's body at about (250, 235); 140k makes the whole figure ~65k tall
+            ctx.drawImage(sprite, -70 * k, -66 * k, 140 * k, 140 * k);
+            ctx.restore();
+            return;
+        }
         // skis, tips downhill in the client's accent
         ctx.fillStyle = '#232323';
         roundRect(-12 * k, -12 * k, 7 * k, 36 * k, 3.5 * k);
@@ -1274,6 +1305,18 @@ export function createSlope({ colors, font, skiers = [] }) {
             return;
         }
         const step = Math.sin(performance.now() / 110) * 2.4 * k;
+        if (sprites.yeti) {
+            // 500×500 viewBox, the yeti stands in about y 155..380 and walks to the right
+            const size = 95 * k;
+            ctx.save();
+            ctx.translate(X, Y);
+            blob(0, 9 * k, 15 * k, 6 * k, 'rgba(40,70,100,.28)');
+            if (yeti.x > P.x) ctx.scale(-1, 1);
+            ctx.rotate(step * 0.012);
+            ctx.drawImage(sprites.yeti, -size / 2, -size * 0.56, size, size);
+            ctx.restore();
+            return;
+        }
         ctx.save();
         ctx.translate(X, Y);
         blob(0, 9 * k, 15 * k, 6 * k, 'rgba(40,70,100,.28)');

@@ -7,6 +7,7 @@ use App\Entity\Score;
 use App\Repository\ClientRepository;
 use App\Repository\ScoreRepository;
 use App\Service\Campaign;
+use App\Service\GameToken;
 use App\Service\PlayerNames;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -18,10 +19,10 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * The game a client's colleagues play. Unknown tokens, offline clients and
- * anything after the campaign all answer the same 404.
+ * The game a client's colleagues play: a stored client game (/ski/{token}) or a stateless one
+ * whose settings sit in the signed token (/spel/{token}). Unknown or tampered tokens, offline
+ * clients and anything after the campaign all answer the same 404.
  */
-#[Route('/ski/{token}', requirements: ['token' => '[a-z0-9]{12}'])]
 class SkiController extends AbstractController
 {
     /**
@@ -34,10 +35,11 @@ class SkiController extends AbstractController
         private readonly ClientRepository $clients,
         private readonly ScoreRepository $scores,
         private readonly Campaign $campaign,
+        private readonly GameToken $games,
     ) {
     }
 
-    #[Route('', name: 'ski_play', methods: ['GET'])]
+    #[Route('/ski/{token}', name: 'ski_play', requirements: ['token' => '[a-z0-9]{12}'], methods: ['GET'])]
     public function play(string $token, Request $request, PlayerNames $names): Response
     {
         $client = $this->findLiveClient($token);
@@ -50,11 +52,51 @@ class SkiController extends AbstractController
         }
         $session->set('ski.'.$token.'.loaded_at', time());
 
+        return $this->renderGame($client, $client, $session->get($nameKey), $this->generateUrl('ski_score', ['token' => $token]));
+    }
+
+    #[Route('/ski/{token}/score', name: 'ski_score', requirements: ['token' => '[a-z0-9]{12}'], methods: ['POST'])]
+    public function score(string $token, Request $request, EntityManagerInterface $em, #[Autowire(service: 'limiter.score_submit')] RateLimiterFactoryInterface $scoreLimiter): JsonResponse
+    {
+        $client = $this->findLiveClient($token);
+        $session = $request->getSession();
+
+        return $this->saveScore($request, $em, $scoreLimiter, $client, $session->get('ski.'.$token.'.name'), $session->get('ski.'.$token.'.loaded_at'));
+    }
+
+    #[Route('/spel/{token}', name: 'game_play', requirements: ['token' => GameToken::PATTERN], methods: ['GET'])]
+    public function playGame(string $token, Request $request, PlayerNames $names): Response
+    {
+        $game = $this->findLiveGame($token);
+        // No session here: in an iframe on the client's site our cookie never comes back. A signed ticket does.
+        // ponytail: a new random name on every page load; keep it in localStorage if players mind.
+        $name = $names->random();
+        $response = $this->renderGame($this->games->toClient($game), $game['id'], $name, $this->generateUrl('game_score', ['token' => $token]), $game['logo'], $this->games->ticket($game['id'], $name, time()));
+        // Made to sit in an iframe on the client's site; a logo from their site must not learn our URL
+        $response->headers->set('Referrer-Policy', 'no-referrer');
+
+        return $response;
+    }
+
+    #[Route('/spel/{token}/score', name: 'game_score', requirements: ['token' => GameToken::PATTERN], methods: ['POST'])]
+    public function scoreGame(string $token, Request $request, EntityManagerInterface $em, #[Autowire(service: 'limiter.score_submit')] RateLimiterFactoryInterface $scoreLimiter): JsonResponse
+    {
+        $game = $this->findLiveGame($token);
+        $ticket = $this->games->readTicket($game['id'], $request->getPayload()->get('ticket'));
+
+        return $this->saveScore($request, $em, $scoreLimiter, $game['id'], $ticket['name'] ?? null, $ticket['loadedAt'] ?? null);
+    }
+
+    /** @param Client|string $board the stored client, or the id of a stateless game */
+    private function renderGame(Client $client, Client|string $board, string $name, string $scoreUrl, ?string $logoUrl = null, ?string $ticket = null): Response
+    {
         $response = $this->render('ski/play.html.twig', [
             'client' => $client,
-            'player_name' => $session->get($nameKey),
-            'score_url' => $this->generateUrl('ski_score', ['token' => $token]),
-            'top' => $this->scores->top($client),
+            'logo_url' => $logoUrl,
+            'ticket' => $ticket,
+            'player_name' => $name,
+            'score_url' => $scoreUrl,
+            'top' => $this->scores->top($board),
             'preview' => false,
         ]);
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
@@ -62,18 +104,8 @@ class SkiController extends AbstractController
         return $response;
     }
 
-    #[Route('/score', name: 'ski_score', methods: ['POST'])]
-    public function score(
-        string $token,
-        Request $request,
-        EntityManagerInterface $em,
-        #[Autowire(service: 'limiter.score_submit')] RateLimiterFactoryInterface $scoreLimiter,
-    ): JsonResponse {
-        $client = $this->findLiveClient($token);
-        $session = $request->getSession();
-        $name = $session->get('ski.'.$token.'.name');
-        $loadedAt = $session->get('ski.'.$token.'.loaded_at');
-
+    private function saveScore(Request $request, EntityManagerInterface $em, RateLimiterFactoryInterface $scoreLimiter, Client|string $board, mixed $name, mixed $loadedAt): JsonResponse
+    {
         if (!\is_string($name) || !\is_int($loadedAt)) {
             return $this->json(['error' => 'Laad het spel opnieuw.'], Response::HTTP_BAD_REQUEST);
         }
@@ -88,7 +120,7 @@ class SkiController extends AbstractController
             return $this->json(['error' => 'Deze score kunnen we niet aannemen.'], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        $em->persist(new Score($client, $name, $points));
+        $em->persist(new Score($board, $name, $points));
         $em->flush();
 
         return $this->json([
@@ -96,7 +128,7 @@ class SkiController extends AbstractController
                 'name' => $s->getPlayerName(),
                 'points' => $s->getPoints(),
                 'me' => $s->getPlayerName() === $name,
-            ], $this->scores->top($client)),
+            ], $this->scores->top($board)),
         ]);
     }
 
@@ -108,5 +140,16 @@ class SkiController extends AbstractController
         }
 
         return $client;
+    }
+
+    /** @return array{id: string, logo: ?string, primaryColor: string, secondaryColor: string, accentColor: string, message: string, skiers: list<array<string, string>>} */
+    private function findLiveGame(string $token): array
+    {
+        $game = $this->games->decode($token);
+        if (null === $game || $this->campaign->isOver()) {
+            throw $this->createNotFoundException();
+        }
+
+        return $game;
     }
 }

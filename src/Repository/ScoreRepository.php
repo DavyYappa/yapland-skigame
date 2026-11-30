@@ -18,11 +18,11 @@ class ScoreRepository extends ServiceEntityRepository
     }
 
     /** @return list<Score> */
-    public function top(Client $client, int $limit = 10): array
+    public function top(Client|string $game, int $limit = 10): array
     {
         return $this->createQueryBuilder('s')
-            ->andWhere('s.client = :client')
-            ->setParameter('client', $client)
+            ->andWhere($game instanceof Client ? 's.client = :game' : 's.game = :game')
+            ->setParameter('game', $game)
             ->orderBy('s.points', 'DESC')
             ->addOrderBy('s.createdAt', 'ASC')
             ->setMaxResults($limit)

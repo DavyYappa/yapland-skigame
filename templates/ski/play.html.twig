@@ -9,6 +9,8 @@
     {{ importmap('ski') }}
 </head>
 {# Colors are validated as #RRGGBB in the admin, so they are safe in a style attribute #}
+{# A stored game has an uploaded logo; a stateless game (/spel) links to one on the client's own site #}
+{% set logo = client.logoFilename ? asset('uploads/logos/' ~ client.logoFilename) : (logo_url ?? null) %}
 <body class="ski" style="--primary: {{ client.primaryColor }}; --secondary: {{ client.secondaryColor }}; --accent: {{ client.accentColor }}; --on-primary: {{ client.textOnPrimary }};">
     {{ include('_ymark.html.twig') }}
     {% if preview %}
@@ -16,12 +18,14 @@
     {% endif %}
 
     <div id="ski-game" class="stage" data-config="{{ {
-        logo: client.logoFilename ? asset('uploads/logos/' ~ client.logoFilename) : null,
+        logo: logo,
         colors: {primary: client.primaryColor, secondary: client.secondaryColor, accent: client.accentColor},
         message: client.message,
         skiers: client.skiers,
+        art: {ski: asset('ski/art/skier.svg'), tuck: asset('ski/art/skier-tuck.svg'), jump: asset('ski/art/skier-jump.svg'), yeti: asset('ski/art/yeti.svg')},
         playerName: player_name,
         scoreUrl: score_url,
+        ticket: ticket ?? null,
         top: top|map(s => {name: s.playerName, points: s.points, me: s.playerName == player_name}),
     }|json_encode }}">
         <canvas aria-label="Skispel: rij door de poortjes, spring over de schansen en blijf de yeti voor"></canvas>
@@ -43,8 +47,8 @@
         </div>
 
         <section class="panel start">
-            {% if client.logoFilename %}
-                <img class="logo" src="{{ asset('uploads/logos/' ~ client.logoFilename) }}" alt="">
+            {% if logo %}
+                <img class="logo" src="{{ logo }}" alt="" referrerpolicy="no-referrer">
             {% endif %}
             <p class="message">{{ client.message }}</p>
             <p class="you">Jij skiet als <b>{{ player_name }}</b></p>

@@ -29,6 +29,7 @@ const board = root.querySelector('.board');
 const slope = createSlope({
     colors: config.colors,
     skiers: config.skiers,
+    art: config.art,
     font: getComputedStyle(document.documentElement).getPropertyValue('--f-display'),
 });
 
@@ -116,7 +117,8 @@ async function finish(reason) {
         const response = await fetch(config.scoreUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ points }),
+            // A stateless game (/spel) proves its load with a signed ticket instead of a session cookie
+            body: JSON.stringify(config.ticket ? { points, ticket: config.ticket } : { points }),
         });
         const data = await response.json();
         if (!response.ok) {

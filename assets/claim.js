@@ -33,18 +33,48 @@ if (form && preview) {
         message.textContent = field('message').value.trim() || fallbackMessage;
     };
 
-    field('logo').addEventListener('change', (event) => {
+    const showLogo = (src) => {
+        logo.src = src;
+        logo.hidden = false;
+        placeholder.hidden = true;
+    };
+
+    // /claim uploads a file; /maak links to a logo on the client's site (a text field: Symfony's UrlType)
+    const uploads = field('logo').type === 'file';
+    field('logo').addEventListener(uploads ? 'change' : 'input', (event) => {
+        if (!uploads) {
+            const url = event.target.value.trim();
+            if (url.startsWith('https://')) showLogo(url);
+            return;
+        }
         const file = event.target.files[0];
         if (!file || !file.type.startsWith('image/')) return;
         const reader = new FileReader();
-        reader.onload = () => {
-            logo.src = reader.result;
-            logo.hidden = false;
-            placeholder.hidden = true;
-        };
+        reader.onload = () => showLogo(reader.result);
         reader.readAsDataURL(file);
     });
 
     form.addEventListener('input', update);
     update();
+}
+
+// The one invitation link (/maak) stores nothing on our side: this browser remembers its own game.
+// Convenience only: another browser or a cleared cache just makes a new game.
+const STORE = 'yapland-ski-game';
+const done = document.getElementById('game-done');
+const earlier = document.getElementById('earlier-game');
+
+try {
+    if (done) {
+        localStorage.setItem(STORE, JSON.stringify({ done: done.dataset.doneUrl, edit: done.dataset.editUrl }));
+    } else if (earlier) {
+        const game = JSON.parse(localStorage.getItem(STORE) || 'null');
+        if (game?.done && game?.edit) {
+            earlier.querySelector('[data-earlier="done"]').href = game.done;
+            earlier.querySelector('[data-earlier="edit"]').href = game.edit;
+            earlier.hidden = false;
+        }
+    }
+} catch {
+    // Private window or blocked storage: the page works without it
 }

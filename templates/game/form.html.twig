@@ -1,0 +1,51 @@
+{% extends 'base_public.html.twig' %}
+
+{% block title %}{{ editing ? 'Pas jullie skigame aan' : 'Maak jullie skigame' }}{% endblock %}
+
+{% block body %}
+<div class="intro">
+    {% if editing %}
+        <h1>Pas jullie skigame aan</h1>
+        <p class="muted">Je krijgt een nieuwe link met dezelfde scores. Vervang de oude link of iframe op jullie site; de oude blijft werken met de oude stijl.</p>
+    {% else %}
+        <h1>Maak jullie eigen kerstskigame</h1>
+        <p class="muted">Kies je logo, kleuren en kerstwens. Daarna krijg je een link en een stukje code om het spel op jullie site te zetten. Maken en aanpassen kan tot en met {{ last_claim_day|date('j') }} december.</p>
+        {# Filled by assets/claim.js from localStorage when this browser already made a game #}
+        <div class="card" id="earlier-game" hidden><p>Je maakte al een spel in deze browser. <a data-earlier="done" href="#">Toon je link</a> · <a data-earlier="edit" href="#">Pas dat spel aan</a></p></div>
+    {% endif %}
+</div>
+
+<div class="claim-layout">
+    <section class="card">
+        {{ form_start(form, {attr: {class: 'stack', id: 'claim-form', novalidate: 'novalidate'}}) }}
+            {{ form_row(form.logo) }}
+            <div class="colors">
+                {{ form_row(form.primaryColor) }}
+                {{ form_row(form.secondaryColor) }}
+                {{ form_row(form.accentColor) }}
+            </div>
+            {{ form_row(form.message) }}
+            <div class="skiers-field">
+                <p class="field-label">Jullie skiërs op de piste</p>
+                <p class="muted small">Tik op een skiër om die aan te passen, of voeg er een toe (max. 6). Geef ze gerust de naam van een collega.</p>
+                {{ form_widget(form.skiers) }}
+                {{ form_errors(form.skiers) }}
+            </div>
+            <div><button type="submit" class="btn">{{ editing ? 'Maak de nieuwe link' : 'Maak ons spel' }}</button></div>
+        {{ form_end(form) }}
+    </section>
+
+    <section class="card preview-card" aria-label="Voorbeeld">
+        <p class="label">Zo ziet het eruit</p>
+        <div class="mini-game" id="mini-game">
+            <div class="mini-panel">
+                <img class="mini-logo" id="mini-logo" alt="" referrerpolicy="no-referrer" {% if logo %}src="{{ logo }}"{% else %}hidden{% endif %}>
+                <span class="mini-logo-placeholder" id="mini-logo-placeholder" {{ logo ? 'hidden' }}>Jullie logo</span>
+                <p class="mini-message" id="mini-message">Fijne feesten en een sportief 2027!</p>
+                <span class="mini-button">Start</span>
+            </div>
+        </div>
+        <p class="muted">Je collega's en klanten skiën tussen de bomen en door de poortjes, in jullie kleuren.</p>
+    </section>
+</div>
+{% endblock %}
