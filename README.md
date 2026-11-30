@@ -59,7 +59,7 @@ Iedereen krijgt dezelfde link (of QR-code) naar `/maak`. We bewaren geen instell
    score terugkomt. Elke herlaadbeurt geeft een nieuwe spelernaam.
 5. De browser onthoudt het laatst gemaakte spel in localStorage, zodat `/maak` de link en
    "aanpassen" opnieuw toont. Dat is gemak, geen beveiliging.
-6. Maken en aanpassen kan tot en met 1 december (`app.claim_ends_at`).
+6. Maken en aanpassen kan tot en met 31 januari 2027 (`app.claim_ends_at`), zolang de spellen online staan.
 
 De cronjobs staan in `etc/crontab`. Elke deploy zet ze tussen markeringen in de crontab van het
 Combell-account (`~/.crontab`, gecontroleerd met `crontab -T`), zonder de jobs van andere sites te raken; de vorige staat

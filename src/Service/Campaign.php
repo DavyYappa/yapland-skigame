@@ -5,7 +5,7 @@ namespace App\Service;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Clients can claim a game until 1 December 2026 included. The games stay online until
+ * Clients can make a game until 31 January 2027 included. The games stay online until
  * 31 January 2027 included; after that every game is offline and the scores are deleted
  * (app:scores:purge).
  */
@@ -22,7 +22,7 @@ final class Campaign
         $this->endsAt = new \DateTimeImmutable($endsAt);
     }
 
-    /** The last day a client can claim a game (1 December 2026). */
+    /** The last day a client can make or edit a game (31 January 2027). */
     public function lastClaimDay(): \DateTimeImmutable
     {
         return $this->claimEndsAt->modify('-1 second');

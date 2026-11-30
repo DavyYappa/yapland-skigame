@@ -9,7 +9,7 @@
         <p class="muted">Je krijgt een nieuwe link met dezelfde scores. Vervang de oude link of iframe op jullie site; de oude blijft werken met de oude stijl.</p>
     {% else %}
         <h1>Maak jullie eigen kerstskigame</h1>
-        <p class="muted">Kies je logo, kleuren en kerstwens. Daarna krijg je een link en een stukje code om het spel op jullie site te zetten. Maken en aanpassen kan tot en met {{ last_claim_day|date('j') }} december.</p>
+        <p class="muted">Kies je logo, kleuren en kerstwens. Daarna krijg je een link en een stukje code om het spel op jullie site te zetten. Maken en aanpassen kan tot en met {{ last_claim_day|date('d/m/Y') }}.</p>
         {# Filled by assets/claim.js from localStorage when this browser already made a game #}
         <div class="card" id="earlier-game" hidden><p>Je maakte al een spel in deze browser. <a data-earlier="done" href="#">Toon je link</a> · <a data-earlier="edit" href="#">Pas dat spel aan</a></p></div>
     {% endif %}

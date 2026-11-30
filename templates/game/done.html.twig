@@ -33,5 +33,5 @@
     </div>
 </section>
 
-<p class="muted small">{% if can_edit %}Aanpassen kan tot en met {{ last_claim_day|date('j') }} december. Je krijgt dan een nieuwe link met dezelfde scores.{% else %}Iets fout? Mail je contactpersoon bij Yappa.{% endif %}</p>
+<p class="muted small">{% if can_edit %}Aanpassen kan tot en met {{ last_claim_day|date('d/m/Y') }}. Je krijgt dan een nieuwe link met dezelfde scores.{% else %}Iets fout? Mail je contactpersoon bij Yappa.{% endif %}</p>
 {% endblock %}

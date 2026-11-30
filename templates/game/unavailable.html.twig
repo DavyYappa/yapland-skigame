@@ -5,7 +5,7 @@
 {% block body %}
 <section class="card">
     <h1>Deze link werkt niet meer</h1>
-    <p class="muted">Je kon je kerstskigame instellen tot en met {{ last_claim_day|date('j') }} december. Die termijn is voorbij.</p>
+    <p class="muted">Je kon je kerstskigame instellen tot en met {{ last_claim_day|date('d/m/Y') }}. Die termijn is voorbij.</p>
     <p class="muted">Vragen? Mail je contactpersoon bij Yappa.</p>
 </section>
 {% endblock %}
