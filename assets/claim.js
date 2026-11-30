@@ -4,7 +4,7 @@ import './styles/claim.css';
 import './copy.js';
 import './skiers.js';
 
-// Live preview on the claim form: logo, colors and message as the start screen of the game
+// Live preview on the make-your-game form (/maak): logo, colors and message as the start screen of the game
 const form = document.getElementById('claim-form');
 const preview = document.getElementById('mini-game');
 
@@ -39,19 +39,10 @@ if (form && preview) {
         placeholder.hidden = true;
     };
 
-    // /claim uploads a file; /maak links to a logo on the client's site (a text field: Symfony's UrlType)
-    const uploads = field('logo').type === 'file';
-    field('logo').addEventListener(uploads ? 'change' : 'input', (event) => {
-        if (!uploads) {
-            const url = event.target.value.trim();
-            if (url.startsWith('https://')) showLogo(url);
-            return;
-        }
-        const file = event.target.files[0];
-        if (!file || !file.type.startsWith('image/')) return;
-        const reader = new FileReader();
-        reader.onload = () => showLogo(reader.result);
-        reader.readAsDataURL(file);
+    // The logo is a link to the client's own site
+    field('logo').addEventListener('input', (event) => {
+        const url = event.target.value.trim();
+        if (url.startsWith('https://')) showLogo(url);
     });
 
     form.addEventListener('input', update);

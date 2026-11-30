@@ -5,7 +5,7 @@ framework:
             policy: sliding_window
             limit: 20
             interval: '10 minutes'
-        # Submits of the claim form, per IP address
+        # Submits of the make-your-game form (/maak), per IP address
         claim_submit:
             policy: sliding_window
             limit: 10

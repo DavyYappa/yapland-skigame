@@ -32,8 +32,7 @@ class GameController extends AbstractController
         #[Autowire(service: 'limiter.claim_submit')] RateLimiterFactoryInterface $claimLimiter,
     ): Response {
         if ($this->campaign->claimIsOver() || $this->campaign->isOver()) {
-            return $this->noindex($this->render('claim/unavailable.html.twig', [
-                'reason' => 'expired',
+            return $this->noindex($this->render('game/unavailable.html.twig', [
                 'last_claim_day' => $this->campaign->lastClaimDay(),
             ], new Response('', Response::HTTP_GONE)));
         }

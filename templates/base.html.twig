@@ -19,8 +19,6 @@
                 {% set route = app.request.attributes.get('_route') %}
                 <nav class="mainnav" aria-label="Admin">
                     <a href="{{ path('admin_clients') }}" {{ route starts with 'admin_client' ? 'aria-current="page"' }}>Klanten</a>
-                    <a href="{{ path('admin_invitations') }}" {{ route starts with 'admin_invitation' ? 'aria-current="page"' }}>Uitnodigingen</a>
-                    <a href="{{ path('admin_mailing') }}" {{ route starts with 'admin_mailing' ? 'aria-current="page"' }}>Mail</a>
                 </nav>
                 <nav>
                     <span class="muted">{{ app.user.email }}</span>

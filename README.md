@@ -1,11 +1,12 @@
 # Yapland Skikerst (PoC)
 
-Eindejaarscampagne 2026: elke klant krijgt een eigen versie van de ski-out-of-office,
-met logo, kleuren en kerstwens. Yappa zet de spellen op in een kleine admin.
+Eindejaarscampagne 2026: elke klant maakt een eigen versie van de ski-out-of-office,
+met logo, kleuren en kerstwens, via één link voor iedereen (`/maak`). Yappa kan ook zelf spellen
+opzetten in een kleine admin.
 
 ## Lokaal opstarten
 
-Zoals fitfeels: Symfony CLI + Docker voor de database.
+Symfony CLI + Docker voor de database.
 
 ```bash
 cp .env.example .env          # .env gaat nooit mee in git
@@ -28,8 +29,8 @@ Een echt account (alleen `@yappa.be`): `symfony console app:user:create naam@yap
   tekenen) staat in `assets/ski/slope.js`, de wintervariant van Jeroens Zomerski Hallenberg:
   poortjes, schansen, tuck en remmen, koeien, collega's en de yeti. Het spel bewaart niets in de
   browser, dus spellen van verschillende klanten delen geen gegevens. Salto: tik ↓ in de lucht.
-- **Skiërs op de piste** (`App\Entity\Skier`, `assets/skiers.js`): een character creator op de
-  claimpagina en in de admin, max. 6 skiërs met naam, gezicht, haar, kleding en extra's. De opties
+- **Skiërs op de piste** (`App\Entity\Skier`, `assets/skiers.js`): een character creator op
+  `/maak` en in de admin, max. 6 skiërs met naam, gezicht, haar, kleding en extra's. De opties
   staan in `Skier::OPTIONS`; `drawSkier` in `slope.js` tekent ze. De server houdt alleen bekende
   waarden over, dus een nieuwe optie vraagt een waarde in `OPTIONS` én een tekening in `drawSkier`.
 - **Scorebord** (`App\Entity\Score`): de server kiest een willekeurige naam per bezoeker
@@ -43,33 +44,30 @@ Een echt account (alleen `@yappa.be`): `symfony console app:user:create naam@yap
   en naar de klant te sturen.
 - **Vindbaarheid**: elke spelpagina stuurt `X-Robots-Tag: noindex, nofollow`.
 
-## Uitnodigingen en claimen
+## Eén link: `/maak`
 
-Klanten zetten hun spel zelf op, maar alleen met een uitnodiging: één spel per uitnodiging.
+Iedereen krijgt dezelfde link (of QR-code) naar `/maak`. We bewaren geen instellingen, alleen scores.
 
-1. **Admin → Uitnodigingen**: CSV importeren (bedrijf + e-mailadres, `;` of `,`).
-2. **Admin → Mail**: tekst aanpassen (`{bedrijf}` wordt ingevuld) en jezelf een testmail sturen.
-3. **Verstuur**: de mails gaan in de wachtrij (Messenger, tabel `messenger_messages`) en de cron
-   (`etc/crontab`, `messenger:consume async`) verstuurt ze via SendGrid.
-4. De klant opent `/claim/{token}`, kiest logo, kleuren en kerstwens met een live voorbeeld, en
-   publiceert. Daarna toont dezelfde link de spel-link en de handtekening, en kan de klant
-   via `/claim/{token}/aanpassen` hetzelfde spel nog wijzigen. Eén uitnodiging maakt nooit een
-   tweede spel. Vervangen logo's blijven bewaard, want eerder geplakte handtekeningen wijzen ernaar.
-5. Claimen en aanpassen kan tot en met 1 december (`app.claim_ends_at`). Een uitnodiging intrekken of
-   `/afmelden/{token}` maakt de link ongeldig. Elke mail heeft een `List-Unsubscribe`-header.
+1. De klant vult logo (een https-link naar een afbeelding op de eigen site, geen upload), kleuren,
+   kerstwens en skiërs in, met een live voorbeeld.
+2. `App\Service\GameToken` zet alles gecomprimeerd en ondertekend (HMAC met de app secret) in
+   één token. De klant krijgt `/spel/{token}` en een iframe-code. Wie aan het token knoeit, krijgt een 404.
+3. Scores hangen aan een willekeurig game-id in dat token (`Score::$game`). Aanpassen via
+   `/maak?van={token}` houdt het id, dus de nieuwe link heeft hetzelfde scorebord; de oude blijft werken.
+4. Het spel staat meestal in een iframe op een ander domein, waar browsers onze cookie niet meesturen.
+   Daarom geen sessie: de pagina krijgt een ondertekend ticket (spelernaam + laadmoment) dat met de
+   score terugkomt. Elke herlaadbeurt geeft een nieuwe spelernaam.
+5. De browser onthoudt het laatst gemaakte spel in localStorage, zodat `/maak` de link en
+   "aanpassen" opnieuw toont. Dat is gemak, geen beveiliging.
+6. Maken en aanpassen kan tot en met 1 december (`app.claim_ends_at`).
 
 De cronjobs staan in `etc/crontab`. Elke deploy zet ze tussen markeringen in de crontab van het
 Combell-account (`~/.crontab`, gecontroleerd met `crontab -T`), zonder de jobs van andere sites te raken; de vorige staat
 daarna in `crontab.before-deploy` naast `www/`. Een `.crontab`-bestand in de subsite leest Combell niet.
 
-Lokaal vangt Mailpit alle mails op: `symfony open:local:webmail`. Mails uit de wachtrij versturen:
-`symfony console messenger:consume async -vv`.
-
 Op de server in `deploy/shared/.env`:
 
 ```dotenv
-MAILER_DSN=sendgrid+api://SENDGRID_API_KEY@default
-MAIL_FROM=kerst@yappa.be        # optioneel, dit is de standaard
 DEFAULT_URI=https://skigame.yappa.be
 ```
 

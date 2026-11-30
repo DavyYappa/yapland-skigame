@@ -102,7 +102,7 @@ task('deploy:basic_auth', static function (): void {
     ));
 })->desc('Protect the admin with basic auth');
 
-// ── Cron: mail queue and the score purge ────────────────────────────────────
+// ── Cron: the score purge ──────────────────────────────────────────────────
 //
 // Combell only runs the account's crontab: ~/.crontab in the account root (what `crontab -l`
 // shows), not a .crontab in the subsite. etc/crontab goes in there between markers, so a

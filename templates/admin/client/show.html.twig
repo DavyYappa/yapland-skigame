@@ -11,9 +11,6 @@
     <div>
         <h1>{{ client.name }}</h1>
         <p><span class="pill {{ client.active ? 'on' : 'off' }}">{{ client.active ? 'Online' : 'Offline' }}</span></p>
-        {% if invitation %}
-            <p class="muted">Zelf geclaimd door {{ invitation.email }} op {{ invitation.claimedAt|date('d/m/Y \\o\\m H:i') }}.</p>
-        {% endif %}
     </div>
     <div class="actions">
         <a class="btn ghost" href="{{ path('admin_client_preview', {id: client.id}) }}" target="_blank" rel="noopener">Voorbeeld bekijken</a>
@@ -55,7 +52,7 @@
 
 <section class="card">
     <h2>Handtekening voor de klant</h2>
-    <p class="muted">{{ invitation ? 'De klant kreeg dit blok na het claimen.' : 'Kopieer dit blok en stuur het naar de klant.' }} In Outlook of Gmail plak je het in de handtekening of de out-of-office.</p>
+    <p class="muted">Kopieer dit blok en stuur het naar de klant. In Outlook of Gmail plak je het in de handtekening of de out-of-office.</p>
     {{ include('_signature.html.twig') }}
 </section>
 
