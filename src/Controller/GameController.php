@@ -35,6 +35,8 @@ class GameController extends AbstractController
         Request $request,
         EntityManagerInterface $em,
         #[Autowire(service: 'limiter.claim_submit')] RateLimiterFactoryInterface $claimLimiter,
+        #[Autowire(service: 'limiter.game_create_ip')] RateLimiterFactoryInterface $createPerIp,
+        #[Autowire(service: 'limiter.game_create_all')] RateLimiterFactoryInterface $createAll,
     ): Response {
         if ($this->campaign->claimIsOver() || $this->campaign->isOver()) {
             return $this->noindex($this->render('game/unavailable.html.twig', [
@@ -62,6 +64,20 @@ class GameController extends AbstractController
                 $this->addFlash('error', 'Te veel pogingen. Probeer het over een kwartier opnieuw.');
 
                 return $this->redirect($request->getUri());
+            }
+
+            if ($form->isValid() && null === $record) {
+                // Only new games count; editing your own game is never blocked by these
+                if (!$createPerIp->create($request->getClientIp() ?? 'unknown')->consume()->isAccepted()) {
+                    $this->addFlash('error', 'Vanaf dit netwerk zijn vandaag al genoeg spellen gemaakt. Probeer het morgen opnieuw.');
+
+                    return $this->redirect($request->getUri());
+                }
+                if (!$createAll->create('all')->consume()->isAccepted()) {
+                    $this->addFlash('error', 'Het is even heel druk. Probeer het over een uurtje opnieuw.');
+
+                    return $this->redirect($request->getUri());
+                }
             }
 
             if ($form->isValid()) {

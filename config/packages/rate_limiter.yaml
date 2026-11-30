@@ -10,3 +10,13 @@ framework:
             policy: sliding_window
             limit: 10
             interval: '15 minutes'
+        # New games on /maak, per IP address: an office of colleagues fits, a bot does not
+        game_create_ip:
+            policy: sliding_window
+            limit: 10
+            interval: '24 hours'
+        # New games on /maak from everybody together: the brake when a bot uses many IP addresses
+        game_create_all:
+            policy: sliding_window
+            limit: 100
+            interval: '1 hour'
